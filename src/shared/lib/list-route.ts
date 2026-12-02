@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { readList, writeList, readListSafe } from '@/shared/lib/kv-store'
 import { getSesion, sesionVeTodo } from '@/shared/lib/session'
 import { filtrarPorPais, puedeAccederRegistro } from '@/shared/lib/paises'
+import { normalizarPaises } from '@/shared/lib/normalizar-pais'
 
 /**
  * Fábrica de handlers GET/POST para listas en KV — SEGURA ante navegadores
@@ -89,8 +90,9 @@ export function makeListHandlers(KV_KEY: string, options: ListOptions = {}) {
             // Sella el país del usuario en el registro (no puede crear para otro país).
             body.item.pais = sesion?.pais || body.item.pais
           }
-          if (idx >= 0) current[idx] = body.item
-          else current.push(body.item)
+          const itemFinal = normalizarPaises(body.item)
+          if (idx >= 0) current[idx] = itemFinal
+          else current.push(itemFinal)
           await writeList(KV_KEY, current)
           return NextResponse.json({ ok: true, count: current.length }, { headers: noStore })
         }
@@ -114,7 +116,7 @@ export function makeListHandlers(KV_KEY: string, options: ListOptions = {}) {
               { status: 403, headers: noStore },
             )
           }
-          await writeList(KV_KEY, body.items)
+          await writeList(KV_KEY, normalizarPaises(body.items))
           return NextResponse.json({ ok: true, count: body.items.length }, { headers: noStore })
         }
         return NextResponse.json({ error: 'Operación inválida' }, { status: 400, headers: noStore })
