@@ -52,6 +52,10 @@ async function hacerRespaldo() {
 }
 
 async function enviarCorreo(json: string, fechaCorta: string, fechaHoraCO: string, totalRegistros: number) {
+  // Correo de respaldo DESACTIVADO (2026-12-02): el respaldo nocturno se sigue
+  // guardando en KV y la base del VPS tiene su propio backup diario, así que ya
+  // no se envía por correo. Para reactivarlo: definir BACKUP_EMAIL_ENABLED=true.
+  if (process.env.BACKUP_EMAIL_ENABLED !== 'true') return 'correo desactivado'
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return 'SMTP no configurado'
   const to = process.env.BACKUP_EMAIL || 'coboltaf@gmail.com'
   const transporter = nodemailer.createTransport({
