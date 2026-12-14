@@ -246,7 +246,7 @@ export default function ControlProyectosPage() {
     const finInput = (label: string, val: number | undefined, key: keyof ControlProyecto) => (
       <div>
         <label style={labelStyle}>{label}</label>
-        {verLectura ? <div className="ver-box">{fmtMoney((val as number) || 0)}</div> : <MoneyInput value={(val as number) || 0} onChange={n => setSelected({ ...selected, [key]: n } as ControlProyecto)} placeholder="0" style={inputStyle} />}
+        {verLectura ? <div className="ver-box">{fmtMoney((val as number) || 0, selected.tipo_moneda)}</div> : <MoneyInput value={(val as number) || 0} onChange={n => setSelected({ ...selected, [key]: n } as ControlProyecto)} placeholder="0" style={inputStyle} />}
       </div>
     )
     // ── Cartera + Alertas (Fase 6) ──
@@ -255,17 +255,17 @@ export default function ControlProyectosPage() {
     const alertas: { txt: string; color: string }[] = []
     if (ultimoCorte && desvAvance <= -10) alertas.push({ txt: `Avance crítico: ${desvAvance.toFixed(0)}% vs plan`, color: '#dc2626' })
     else if (ultimoCorte && desvAvance < -5) alertas.push({ txt: `Atención en avance: ${desvAvance.toFixed(0)}% vs plan`, color: '#f59e0b' })
-    if (margenRealHoy < 0) alertas.push({ txt: `Margen real negativo: ${fmtMoney(margenRealHoy)}`, color: '#dc2626' })
-    if (carteraVencida > 0) alertas.push({ txt: `Cartera vencida (60+ días): ${fmtMoney(carteraVencida)}`, color: '#dc2626' })
-    if (presupuesto > 0 && saldoFacturar > presupuesto * 0.15) alertas.push({ txt: `Saldo por facturar alto: ${fmtMoney(saldoFacturar)}`, color: '#f59e0b' })
+    if (margenRealHoy < 0) alertas.push({ txt: `Margen real negativo: ${fmtMoney(margenRealHoy, selected.tipo_moneda)}`, color: '#dc2626' })
+    if (carteraVencida > 0) alertas.push({ txt: `Cartera vencida (60+ días): ${fmtMoney(carteraVencida, selected.tipo_moneda)}`, color: '#dc2626' })
+    if (presupuesto > 0 && saldoFacturar > presupuesto * 0.15) alertas.push({ txt: `Saldo por facturar alto: ${fmtMoney(saldoFacturar, selected.tipo_moneda)}`, color: '#f59e0b' })
 
     const exportarResumen = () => {
       const filaCorte = (selected.cortes || []).map(c => `<tr><td>${c.periodo || ''}</td><td>${c.fecha || ''}</td><td style="text-align:right">${(c.pct_plan || 0)}%</td><td style="text-align:right">${(c.pct_real || 0)}%</td><td style="text-align:right;color:${(c.pct_real || 0) - (c.pct_plan || 0) < 0 ? '#dc2626' : '#16a34a'}">${((c.pct_real || 0) - (c.pct_plan || 0)).toFixed(1)}%</td></tr>`).join('')
       const kpiHTML = [
-        ['Presupuesto', fmtMoney(presupuesto)], ['Avance físico', avanceFisico.toFixed(1) + '%'],
+        ['Presupuesto', fmtMoney(presupuesto, selected.tipo_moneda)], ['Avance físico', avanceFisico.toFixed(1) + '%'],
         ['Margen presupuestado', margenPres.toFixed(1) + '%'], ['Margen proyectado', margenProy.toFixed(1) + '%'],
-        ['Margen real a hoy', fmtMoney(margenRealHoy)], ['Facturado', factPct.toFixed(1) + '%'],
-        ['Saldo por facturar', fmtMoney(saldoFacturar)], ['Cartera total', fmtMoney(carteraTotal)],
+        ['Margen real a hoy', fmtMoney(margenRealHoy, selected.tipo_moneda)], ['Facturado', factPct.toFixed(1) + '%'],
+        ['Saldo por facturar', fmtMoney(saldoFacturar, selected.tipo_moneda)], ['Cartera total', fmtMoney(carteraTotal, selected.tipo_moneda)],
       ].map(([t, v]) => `<div style="border:1px solid #e2e8f0;border-top:3px solid #ea580c;border-radius:8px;padding:8px 10px"><div style="font-size:10px;color:#64748b;text-transform:uppercase">${t}</div><div style="font-size:16px;font-weight:800;color:#0f172a">${v}</div></div>`).join('')
       const alertHTML = alertas.length ? `<div style="margin:10px 0"><b style="color:#9a3412">Alertas:</b> ${alertas.map(a => `<span style="display:inline-block;background:${a.color};color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin:2px">${a.txt}</span>`).join(' ')}</div>` : ''
       const html = `<!doctype html><html><head><meta charset="utf-8"><title>Resumen ${selected.codigo} — ${selected.nombre_proyecto}</title>
@@ -438,8 +438,8 @@ export default function ControlProyectosPage() {
                         <td style={tdW}><div style={{ paddingLeft: (nivel - 1) * 14 }}>{verLectura ? <span style={{ fontWeight: nivel === 1 ? 700 : 400 }}>{pt.item}</span> : <input value={pt.item} onChange={e => updPartida(pt.id, { item: e.target.value })} style={{ ...inW, minWidth: 200, fontWeight: nivel === 1 ? 700 : 400 }} />}</div></td>
                         <td style={tdW}>{verLectura ? pt.unidad : <input value={pt.unidad} onChange={e => updPartida(pt.id, { unidad: e.target.value })} style={{ ...inW, width: 60 }} />}</td>
                         <td style={{ ...tdW, textAlign: 'right' }}>{verLectura ? (pt.cantidad || 0).toLocaleString(getMonedaLocale()) : <input type="number" value={pt.cantidad || 0} onChange={e => updPartida(pt.id, { cantidad: parseFloat(e.target.value) || 0 })} style={{ ...inW, width: 80, textAlign: 'right' }} />}</td>
-                        <td style={{ ...tdW, textAlign: 'right' }}>{verLectura ? fmtMoney(pt.valor_unitario || 0) : <input type="number" value={pt.valor_unitario || 0} onChange={e => updPartida(pt.id, { valor_unitario: parseFloat(e.target.value) || 0 })} style={{ ...inW, width: 110, textAlign: 'right' }} />}</td>
-                        <td style={{ ...tdW, textAlign: 'right' }}>{verLectura ? fmtMoney(pt.total_presupuesto || 0) : <input type="number" value={pt.total_presupuesto || 0} onChange={e => updPartida(pt.id, { total_presupuesto: parseFloat(e.target.value) || 0 })} style={{ ...inW, width: 130, textAlign: 'right' }} />}</td>
+                        <td style={{ ...tdW, textAlign: 'right' }}>{verLectura ? fmtMoney(pt.valor_unitario || 0, selected.tipo_moneda) : <input type="number" value={pt.valor_unitario || 0} onChange={e => updPartida(pt.id, { valor_unitario: parseFloat(e.target.value) || 0 })} style={{ ...inW, width: 110, textAlign: 'right' }} />}</td>
+                        <td style={{ ...tdW, textAlign: 'right' }}>{verLectura ? fmtMoney(pt.total_presupuesto || 0, selected.tipo_moneda) : <input type="number" value={pt.total_presupuesto || 0} onChange={e => updPartida(pt.id, { total_presupuesto: parseFloat(e.target.value) || 0 })} style={{ ...inW, width: 130, textAlign: 'right' }} />}</td>
                         <td style={{ ...tdW, textAlign: 'right', color: '#9a3412', fontWeight: 700 }}>{hoja ? peso.toFixed(1) + '%' : '—'}</td>
                         {!verLectura && <td style={tdW}><button type="button" onClick={() => delPartida(pt.id)} style={{ ...btnStyle, padding: '2px 8px', fontSize: 10, background: '#dc2626', color: '#fff' }}>✕</button></td>}
                       </tr>
@@ -447,7 +447,7 @@ export default function ControlProyectosPage() {
                   })}
                   {(selected.partidas || []).length === 0 && <tr><td colSpan={verLectura ? 7 : 8} style={{ padding: 18, textAlign: 'center', color: '#9a3412' }}>Sin partidas. Importa el Excel o agrega manualmente.</td></tr>}
                 </tbody>
-                {(selected.partidas || []).length > 0 && <tfoot><tr><td colSpan={5} style={{ ...tdW, textAlign: 'right', fontWeight: 800, color: '#7c2d12' }}>TOTAL (suma de hojas)</td><td style={{ ...tdW, textAlign: 'right', fontWeight: 800, color: '#7c2d12' }}>{fmtMoney(partidasTotal)}</td><td colSpan={verLectura ? 1 : 2} style={tdW}></td></tr></tfoot>}
+                {(selected.partidas || []).length > 0 && <tfoot><tr><td colSpan={5} style={{ ...tdW, textAlign: 'right', fontWeight: 800, color: '#7c2d12' }}>TOTAL (suma de hojas)</td><td style={{ ...tdW, textAlign: 'right', fontWeight: 800, color: '#7c2d12' }}>{fmtMoney(partidasTotal, selected.tipo_moneda)}</td><td colSpan={verLectura ? 1 : 2} style={tdW}></td></tr></tfoot>}
               </table>
             </div>
           </div>
@@ -499,13 +499,13 @@ export default function ControlProyectosPage() {
             </div>
             <div style={{ padding: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
-                {kpi('Presupuesto', fmtMoney(presupuesto), '#1e3a8a')}
+                {kpi('Presupuesto', fmtMoney(presupuesto, selected.tipo_moneda), '#1e3a8a')}
                 {kpi('Avance físico', avanceFisico.toFixed(1) + '%', '#ea580c', `Plan ${avancePlan.toFixed(1)}% · Desv ${desvAvance > 0 ? '+' : ''}${desvAvance.toFixed(1)}%`)}
                 {kpi('Margen presupuestado', margenPres.toFixed(1) + '%', cMargen(margenPres))}
                 {kpi('Margen proyectado', margenProy.toFixed(1) + '%', cMargen(margenProy))}
-                {kpi('Margen real a hoy', fmtMoney(margenRealHoy), margenRealHoy < 0 ? '#dc2626' : '#16a34a', 'Ingresos − Egresos')}
-                {kpi('Facturado', factPct.toFixed(1) + '%', '#2563eb', fmtMoney(selected.facturado_acum || 0))}
-                {kpi('Saldo por facturar', fmtMoney(saldoFacturar), saldoFacturar > 0 ? '#f59e0b' : '#16a34a', '(avance × ppto) − facturado')}
+                {kpi('Margen real a hoy', fmtMoney(margenRealHoy, selected.tipo_moneda), margenRealHoy < 0 ? '#dc2626' : '#16a34a', 'Ingresos − Egresos')}
+                {kpi('Facturado', factPct.toFixed(1) + '%', '#2563eb', fmtMoney(selected.facturado_acum || 0, selected.tipo_moneda))}
+                {kpi('Saldo por facturar', fmtMoney(saldoFacturar, selected.tipo_moneda), saldoFacturar > 0 ? '#f59e0b' : '#16a34a', '(avance × ppto) − facturado')}
               </div>
 
               {/* Comparativo financiero (gráfico de barras) */}
@@ -540,7 +540,7 @@ export default function ControlProyectosPage() {
                   {finInput('60+ días (vencida)', selected.cartera_60mas, 'cartera_60mas')}
                   <div>
                     <label style={labelStyle}>Cartera total</label>
-                    <div className="ver-box" style={{ fontWeight: 800, color: carteraVencida > 0 ? '#dc2626' : '#0f172a' }}>{fmtMoney(carteraTotal)}</div>
+                    <div className="ver-box" style={{ fontWeight: 800, color: carteraVencida > 0 ? '#dc2626' : '#0f172a' }}>{fmtMoney(carteraTotal, selected.tipo_moneda)}</div>
                   </div>
                 </div>
               </fieldset>
@@ -651,7 +651,7 @@ export default function ControlProyectosPage() {
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', color: '#000', fontSize: 13, fontWeight: 600 }}>{p.nombre_proyecto || '—'}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', color: '#000', fontSize: 13 }}>{p.cliente_nombre || '—'}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', color: '#000', fontSize: 13, whiteSpace: 'nowrap' }}>{etiquetaPais(p.pais)}</td>
-                <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', color: '#000', fontSize: 13, textAlign: 'right', whiteSpace: 'nowrap' }}>{fmtMoney(presupuestoDe(p))}</td>
+                <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', color: '#000', fontSize: 13, textAlign: 'right', whiteSpace: 'nowrap' }}>{fmtMoney(presupuestoDe(p), p.tipo_moneda)}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', color: '#000', fontSize: 13, textAlign: 'right', whiteSpace: 'nowrap' }}>{est.tiene ? est.real.toFixed(0) + '%' : '—'}{est.tiene && <span style={{ color: est.desv < 0 ? '#dc2626' : '#16a34a', fontSize: 11, marginLeft: 4 }}>({est.desv > 0 ? '+' : ''}{est.desv.toFixed(0)})</span>}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #fed7aa', whiteSpace: 'nowrap' }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: est.color }}>

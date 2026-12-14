@@ -105,7 +105,7 @@ export default function ProductosPage() {
               { label: t('lbl.descripcion'), value: viewDetail.descripcion },
               { label: t('lbl.categoria'), value: viewDetail.categoria },
               { label: t('lbl.unidadMedida'), value: viewDetail.unidad_medida },
-              { label: t('lbl.precioUnitario'), value: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(viewDetail.precio_unitario)}` },
+              { label: t('lbl.precioUnitario'), value: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(viewDetail.precio_unitario, viewDetail.tipo_moneda)}` },
               { label: t('lbl.moneda'), value: viewDetail.tipo_moneda },
               { label: t('lbl.situacion'), value: viewDetail.situacion },
             ].map(f => (
@@ -181,7 +181,7 @@ export default function ProductosPage() {
             </div>
             <div>
               <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{t('lbl.precioUnitario')} *</label>
-              {verLectura ? <div className="ver-box">{`${monedaSimbolo(selected.tipo_moneda)}${fmtMoney(selected.precio_unitario)}` || '—'}</div> : <input type="number" step="1" min="0" value={selected.precio_unitario || ''} onChange={e => setSelected({ ...selected, precio_unitario: Math.round(parseFloat(e.target.value)) || 0 })} required style={inputStyle} />}
+              {verLectura ? <div className="ver-box">{`${monedaSimbolo(selected.tipo_moneda)}${fmtMoney(selected.precio_unitario, selected.tipo_moneda)}` || '—'}</div> : <input type="number" step="1" min="0" value={selected.precio_unitario || ''} onChange={e => setSelected({ ...selected, precio_unitario: Math.round(parseFloat(e.target.value)) || 0 })} required style={inputStyle} />}
             </div>
             <div>
               <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{t('lbl.moneda')}</label>
@@ -235,7 +235,7 @@ export default function ProductosPage() {
   ]
   const reportRows = filtered.map(p => ({
     codigo: p.codigo, descripcion: p.descripcion, categoria: p.categoria,
-    unidad_medida: p.unidad_medida, precio: `${monedaSimbolo(p.tipo_moneda)}${fmtMoney(p.precio_unitario)}`,
+    unidad_medida: p.unidad_medida, precio: `${monedaSimbolo(p.tipo_moneda)}${fmtMoney(p.precio_unitario, p.tipo_moneda)}`,
     tipo_moneda: p.tipo_moneda, situacion: p.situacion,
   }))
 
@@ -282,7 +282,7 @@ export default function ProductosPage() {
                     <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{p.descripcion}</td>
                     <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{p.categoria}</td>
                     <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{p.unidad_medida}</td>
-                    <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, fontWeight: 600 }}>{monedaSimbolo(p.tipo_moneda)}{fmtMoney(p.precio_unitario)}</td>
+                    <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, fontWeight: 600 }}>{monedaSimbolo(p.tipo_moneda)}{fmtMoney(p.precio_unitario, p.tipo_moneda)}</td>
                     <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{p.tipo_moneda}</td>
                     <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0' }}>
                       <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, ...statusStyle(p.situacion) }}>{ts(p.situacion)}</span>

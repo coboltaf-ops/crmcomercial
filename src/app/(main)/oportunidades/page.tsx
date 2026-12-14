@@ -260,13 +260,13 @@ export default function OportunidadesPage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 14, marginBottom: 20 }}>
             {[
               { l: t('lbl.probabilidad'), v: `${viewDetail.probable_pct || 0}%` },
-              { l: idioma === 'en' ? 'Probable Partial' : 'Parcial Probable', v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(der.parcial_probable)}` },
+              { l: idioma === 'en' ? 'Probable Partial' : 'Parcial Probable', v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(der.parcial_probable, viewDetail.tipo_moneda)}` },
               { l: t('lbl.adjudicacion'), v: viewDetail.adjudicacion || '-' },
               { l: t('lbl.mgc'), v: `${(viewDetail.mgc || 0).toFixed(2)}%` },
               { l: t('lbl.ejecucionAnyo'), v: `${viewDetail.ejecucion_anyo_pct || 0}%` },
-              { l: idioma === 'en' ? 'Year Partial' : 'Parcial Año', v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(der.parcial_anyo)}` },
+              { l: idioma === 'en' ? 'Year Partial' : 'Parcial Año', v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(der.parcial_anyo, viewDetail.tipo_moneda)}` },
               { l: t('lbl.parcialEuros'), v: `€${fmtMoney(der.parcial_euros_anyo)}` },
-              { l: idioma === 'en' ? 'MG Year Partial' : 'MG Parcial Año', v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(der.mg_parcial_anyo)}` },
+              { l: idioma === 'en' ? 'MG Year Partial' : 'MG Parcial Año', v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(der.mg_parcial_anyo, viewDetail.tipo_moneda)}` },
               { l: idioma === 'en' ? 'MG EUR Partial' : 'MG Parcial EUR', v: `€${fmtMoney(der.mg_parcial_euros_anyo)}` },
             ].map(f => (
               <div key={f.l}>
@@ -285,7 +285,7 @@ export default function OportunidadesPage() {
               { l: t('lbl.fechaFinalConsultas'), v: viewDetail.fecha_final_consultas ? fDate(viewDetail.fecha_final_consultas) : '-' },
               { l: t('lbl.fechaPresentarOferta'), v: viewDetail.fecha_presentar_oferta ? fDate(viewDetail.fecha_presentar_oferta) : '-' },
               { l: t('lbl.fechaRealPresentacion'), v: viewDetail.fecha_real_presentacion_oferta ? fDate(viewDetail.fecha_real_presentacion_oferta) : '-' },
-              { l: t('lbl.montoRealOferta'), v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(viewDetail.monto_real_oferta || 0)}` },
+              { l: t('lbl.montoRealOferta'), v: `${monedaSimbolo(viewDetail.tipo_moneda)}${fmtMoney(viewDetail.monto_real_oferta || 0, viewDetail.tipo_moneda)}` },
               { l: t('lbl.fechaEsperadaVeredicto'), v: viewDetail.fecha_esperada_veredicto ? fDate(viewDetail.fecha_esperada_veredicto) : '-' },
               { l: t('lbl.veredicto'), v: viewDetail.veredicto || '-' },
               { l: t('lbl.empresaGanadora'), v: viewDetail.empresa_ganadora || '-' },

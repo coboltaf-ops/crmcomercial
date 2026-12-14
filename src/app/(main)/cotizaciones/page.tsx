@@ -13,7 +13,7 @@ import { useReferenceStore } from '@/features/referencias/store/reference-store'
 import { useCurrentUserStore } from '@/features/usuarios-gestion/store/current-user-store'
 import { useEmpresaStore } from '@/features/empresa/store/empresa-store'
 import { usePermisos } from '@/shared/hooks/use-permisos'
-import { monedaSimbolo, setMonedaLocale, getMonedaLocale } from '@/shared/lib/format-number'
+import { monedaSimbolo, setMonedaLocale, getMonedaLocale, localeDeMoneda } from '@/shared/lib/format-number'
 import { fDate, todayColombia } from '@/shared/lib/format-date'
 import { nextConsecutivo } from '@/shared/lib/consecutivo'
 import ReportPanel from '@/shared/components/report-panel'
@@ -25,9 +25,10 @@ import { Seguimiento } from '@/shared/types/seguimiento'
 import { buildWhatsAppLink, isValidPhone } from '@/shared/lib/whatsapp'
 import { PAISES_ACTIVOS, esGlobal, etiquetaPais, monedaDePais } from '@/shared/lib/paises'
 
-// En Cotizaciones los montos (DISPLAY) se muestran CON 2 decimales y el formato de miles/decimales
-// sigue al país activo (ver setMonedaLocale). No altera el dato guardado.
-const fmtMoney = (n: number) => (Number(n) || 0).toLocaleString(getMonedaLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+// En Cotizaciones los MONTOS se muestran SIN decimales y con el formato de miles de
+// SU moneda (tipo_moneda), igual en todo país. Las CANTIDADES conservan sus 2 decimales.
+const fmtMoney = (n: number, tipoMoneda?: string) => Math.round(Number(n) || 0).toLocaleString(tipoMoneda ? localeDeMoneda(tipoMoneda) : getMonedaLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+const fmtCant = (n: number) => (Number(n) || 0).toLocaleString(getMonedaLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // Campo numérico de Cotizaciones: muestra 2 decimales cuando NO está enfocado
 // (ej. 1,000.00) y permite editar con decimales libremente al entrar. No altera el dato.
@@ -269,11 +270,11 @@ export default function CotizacionesPage() {
       <tr style="background:${i % 2 === 0 ? '#f9fafb' : '#fff'}">
         <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;font-family:monospace;font-size:12px">${d.tipo_fiscal === 'servicio' && !d.producto_id ? 'SERVICIO' : d.codigo_producto}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb">${d.descripcion}${mezclado && d.tipo_fiscal === 'servicio' ? ' (Servicio)' : ''}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center">${fmtMoney(d.cantidad)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center">${fmtCant(d.cantidad)}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center">${d.unidad_medida}</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${sym}${fmtMoney(d.precio_unitario)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right">${sym}${fmtMoney(d.precio_unitario, cot.tipo_moneda)}</td>
         <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:center">${d.descuento_pct}%</td>
-        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600">${sym}${fmtMoney(d.subtotal)}</td>
+        <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600">${sym}${fmtMoney(d.subtotal, cot.tipo_moneda)}</td>
       </tr>`).join('')
     const emp = empresa
     const html = `<!DOCTYPE html><html><head><title>Cotización ${cot.codigo}</title>
@@ -313,34 +314,34 @@ export default function CotizacionesPage() {
         </tr></thead><tbody>${rows}</tbody>
       </table>
       <div style="text-align:right;margin-bottom:24px">
-        <p>Subtotal: <strong>${sym}${fmtMoney(subtotal)}</strong></p>
+        <p>Subtotal: <strong>${sym}${fmtMoney(subtotal, cot.tipo_moneda)}</strong></p>
         <br/>
         ${mezclado ? `
-        <p>Costo Directo Bienes: <strong>${sym}${fmtMoney(cdBienes)}</strong></p>
+        <p>Costo Directo Bienes: <strong>${sym}${fmtMoney(cdBienes, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>IVA Bienes (${cot.pct_impuesto}%): <strong>${sym}${fmtMoney(ivaBienes)}</strong></p>
+        <p>IVA Bienes (${cot.pct_impuesto}%): <strong>${sym}${fmtMoney(ivaBienes, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>Costo Directo Servicios: <strong>${sym}${fmtMoney(cdServ)}</strong></p>
+        <p>Costo Directo Servicios: <strong>${sym}${fmtMoney(cdServ, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>Administración (${cot.aiu_admin_pct || 0}%): <strong>${sym}${fmtMoney(admin)}</strong></p>
+        <p>Administración (${cot.aiu_admin_pct || 0}%): <strong>${sym}${fmtMoney(admin, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>Imprevistos (${cot.aiu_imprev_pct || 0}%): <strong>${sym}${fmtMoney(imprev)}</strong></p>
+        <p>Imprevistos (${cot.aiu_imprev_pct || 0}%): <strong>${sym}${fmtMoney(imprev, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>Utilidad (${cot.aiu_utilidad_pct || 0}%): <strong>${sym}${fmtMoney(utilidad)}</strong></p>
+        <p>Utilidad (${cot.aiu_utilidad_pct || 0}%): <strong>${sym}${fmtMoney(utilidad, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>IVA Servicios (${cot.iva_servicios_pct ?? 19}% sobre Utilidad): <strong>${sym}${fmtMoney(ivaServ)}</strong></p>
+        <p>IVA Servicios (${cot.iva_servicios_pct ?? 19}% sobre Utilidad): <strong>${sym}${fmtMoney(ivaServ, cot.tipo_moneda)}</strong></p>
         <br/>` : esAIU(cot) ? `
-        <p>Administración (${cot.aiu_admin_pct || 0}%): <strong>${sym}${fmtMoney(admin)}</strong></p>
+        <p>Administración (${cot.aiu_admin_pct || 0}%): <strong>${sym}${fmtMoney(admin, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>Imprevistos (${cot.aiu_imprev_pct || 0}%): <strong>${sym}${fmtMoney(imprev)}</strong></p>
+        <p>Imprevistos (${cot.aiu_imprev_pct || 0}%): <strong>${sym}${fmtMoney(imprev, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>Utilidad (${cot.aiu_utilidad_pct || 0}%): <strong>${sym}${fmtMoney(utilidad)}</strong></p>
+        <p>Utilidad (${cot.aiu_utilidad_pct || 0}%): <strong>${sym}${fmtMoney(utilidad, cot.tipo_moneda)}</strong></p>
         <br/>
-        <p>IVA ${cot.pct_impuesto}% sobre Utilidad: <strong>${sym}${fmtMoney(impuesto)}</strong></p>
+        <p>IVA ${cot.pct_impuesto}% sobre Utilidad: <strong>${sym}${fmtMoney(impuesto, cot.tipo_moneda)}</strong></p>
         <br/>` : `
-        <p>IVA ${cot.pct_impuesto}%: <strong>${sym}${fmtMoney(impuesto)}</strong></p>
+        <p>IVA ${cot.pct_impuesto}%: <strong>${sym}${fmtMoney(impuesto, cot.tipo_moneda)}</strong></p>
         <br/>`}
-        <p style="font-size:18px;color:#1e1b4b;border-top:2px solid #1e1b4b;padding-top:8px;margin-top:4px">TOTAL GENERAL: <strong>${sym}${fmtMoney(total)}</strong></p>
+        <p style="font-size:18px;color:#1e1b4b;border-top:2px solid #1e1b4b;padding-top:8px;margin-top:4px">TOTAL GENERAL: <strong>${sym}${fmtMoney(total, cot.tipo_moneda)}</strong></p>
       </div>
       ${cot.observaciones ? `<div style="background:#f9fafb;padding:12px;border-radius:8px;margin-bottom:24px"><p style="color:#1e3a8a;font-size:11px;font-weight:700">OBSERVACIONES</p><p>${cot.observaciones}</p></div>` : ''}
       ${cot.situacion === 'Anulada' ? `<div style="text-align:center;margin:32px 0;padding:24px;border:6px solid #dc2626;border-radius:12px;background:rgba(220,38,38,0.05)"><p style="color:#dc2626;font-size:64px;font-weight:900;letter-spacing:8px;margin:0;text-shadow:2px 2px 0 rgba(220,38,38,0.2)">A N U L A D A</p></div>` : ''}
@@ -379,20 +380,20 @@ export default function CotizacionesPage() {
     const numero = celular.replace(/[^0-9]/g, '')
     const { subtotal, impuesto, total, admin, imprev, utilidad, cdBienes, cdServ, ivaBienes, ivaServ, mezclado } = calcTotals(cot)
     const sym = monedaSimbolo(cot.tipo_moneda)
-    const items = cot.detalles.map(d => `  - ${d.descripcion}: ${fmtMoney(d.cantidad)} x ${sym}${fmtMoney(d.precio_unitario)} = ${sym}${fmtMoney(d.subtotal)}`).join('\n')
+    const items = cot.detalles.map(d => `  - ${d.descripcion}: ${fmtCant(d.cantidad)} x ${sym}${fmtMoney(d.precio_unitario, cot.tipo_moneda)} = ${sym}${fmtMoney(d.subtotal, cot.tipo_moneda)}`).join('\n')
     const mensaje = `Hola, le enviamos la cotización *${cot.codigo}*\n\n` +
       `*Empresa:* ${cot.cliente_nombre}\n` +
       `*Fecha:* ${fDate(cot.fecha_emision)}\n` +
       `*Condición de Pago:* ${cot.condicion_pago}\n` +
       `*Moneda:* ${cot.tipo_moneda}\n\n` +
       `*Detalle:*\n${items}\n\n` +
-      `*Subtotal:* ${sym}${fmtMoney(subtotal)}\n` +
+      `*Subtotal:* ${sym}${fmtMoney(subtotal, cot.tipo_moneda)}\n` +
       (mezclado
-        ? `*IVA Bienes (${cot.pct_impuesto}%):* ${sym}${fmtMoney(ivaBienes)}\n*Administración (${cot.aiu_admin_pct || 0}%):* ${sym}${fmtMoney(admin)}\n*Imprevistos (${cot.aiu_imprev_pct || 0}%):* ${sym}${fmtMoney(imprev)}\n*Utilidad (${cot.aiu_utilidad_pct || 0}%):* ${sym}${fmtMoney(utilidad)}\n*IVA Servicios (${cot.iva_servicios_pct ?? 19}% sobre Utilidad):* ${sym}${fmtMoney(ivaServ)}\n`
+        ? `*IVA Bienes (${cot.pct_impuesto}%):* ${sym}${fmtMoney(ivaBienes, cot.tipo_moneda)}\n*Administración (${cot.aiu_admin_pct || 0}%):* ${sym}${fmtMoney(admin, cot.tipo_moneda)}\n*Imprevistos (${cot.aiu_imprev_pct || 0}%):* ${sym}${fmtMoney(imprev, cot.tipo_moneda)}\n*Utilidad (${cot.aiu_utilidad_pct || 0}%):* ${sym}${fmtMoney(utilidad, cot.tipo_moneda)}\n*IVA Servicios (${cot.iva_servicios_pct ?? 19}% sobre Utilidad):* ${sym}${fmtMoney(ivaServ, cot.tipo_moneda)}\n`
         : esAIU(cot)
-        ? `*Administración (${cot.aiu_admin_pct || 0}%):* ${sym}${fmtMoney(admin)}\n*Imprevistos (${cot.aiu_imprev_pct || 0}%):* ${sym}${fmtMoney(imprev)}\n*Utilidad (${cot.aiu_utilidad_pct || 0}%):* ${sym}${fmtMoney(utilidad)}\n*IVA ${cot.pct_impuesto}% sobre Utilidad:* ${sym}${fmtMoney(impuesto)}\n`
-        : `*IVA ${cot.pct_impuesto}%:* ${sym}${fmtMoney(impuesto)}\n`) +
-      `*TOTAL${(esAIU(cot) || cot.mezclado_activo) ? ' GENERAL' : ''}: ${sym}${fmtMoney(total)}*\n\n` +
+        ? `*Administración (${cot.aiu_admin_pct || 0}%):* ${sym}${fmtMoney(admin, cot.tipo_moneda)}\n*Imprevistos (${cot.aiu_imprev_pct || 0}%):* ${sym}${fmtMoney(imprev, cot.tipo_moneda)}\n*Utilidad (${cot.aiu_utilidad_pct || 0}%):* ${sym}${fmtMoney(utilidad, cot.tipo_moneda)}\n*IVA ${cot.pct_impuesto}% sobre Utilidad:* ${sym}${fmtMoney(impuesto, cot.tipo_moneda)}\n`
+        : `*IVA ${cot.pct_impuesto}%:* ${sym}${fmtMoney(impuesto, cot.tipo_moneda)}\n`) +
+      `*TOTAL${(esAIU(cot) || cot.mezclado_activo) ? ' GENERAL' : ''}: ${sym}${fmtMoney(total, cot.tipo_moneda)}*\n\n` +
       (cot.observaciones ? `_${cot.observaciones}_\n\n` : '') +
       `Vendedor: ${cot.vendedor || cot.responsable}`
     window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`, '_blank')
@@ -499,11 +500,11 @@ export default function CotizacionesPage() {
                   <tr key={d.id} style={{ background: i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'transparent' }}>
                     <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, fontFamily: 'monospace' }}>{d.tipo_fiscal === 'servicio' && !d.producto_id ? 'SERVICIO' : d.codigo_producto}</td>
                     <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12 }}>{d.descripcion}{viewDetail.mezclado_activo && d.tipo_fiscal === 'servicio' ? ' (Servicio)' : ''}</td>
-                    <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'center' }}>{fmtMoney(d.cantidad)}</td>
+                    <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'center' }}>{fmtCant(d.cantidad)}</td>
                     <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'center' }}>{d.unidad_medida}</td>
-                    <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'right' }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(d.precio_unitario)}</td>
+                    <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'right' }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(d.precio_unitario, viewDetail.tipo_moneda)}</td>
                     <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'center' }}>{d.descuento_pct}%</td>
-                    <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'right', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(d.subtotal)}</td>
+                    <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, textAlign: 'right', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(d.subtotal, viewDetail.tipo_moneda)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -511,35 +512,35 @@ export default function CotizacionesPage() {
           </div>
 
           <div style={{ textAlign: 'right', marginBottom: 16 }}>
-            <p style={{ color: '#000000', fontSize: 18 }}>Subtotal: <span style={{ color: '#000000', fontWeight: 700 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(subtotal)}</span></p>
+            <p style={{ color: '#000000', fontSize: 18 }}>Subtotal: <span style={{ color: '#000000', fontWeight: 700 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(subtotal, viewDetail.tipo_moneda)}</span></p>
             <div style={{ height: 12 }} />
             {viewDetail.mezclado_activo ? (<>
-              <p style={{ color: '#013978', fontSize: 15 }}>Costo Directo Bienes: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(cdBienes)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Costo Directo Bienes: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(cdBienes, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 8 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>IVA Bienes {viewDetail.pct_impuesto}%: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(ivaBienes)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>IVA Bienes {viewDetail.pct_impuesto}%: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(ivaBienes, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 12 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>Costo Directo Servicios: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(cdServ)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Costo Directo Servicios: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(cdServ, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 8 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>Administración ({viewDetail.aiu_admin_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(admin)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Administración ({viewDetail.aiu_admin_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(admin, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 8 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>Imprevistos ({viewDetail.aiu_imprev_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(imprev)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Imprevistos ({viewDetail.aiu_imprev_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(imprev, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 8 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>Utilidad ({viewDetail.aiu_utilidad_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(utilidad)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Utilidad ({viewDetail.aiu_utilidad_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(utilidad, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 8 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>IVA servicios {viewDetail.iva_servicios_pct ?? 19}% sobre Utilidad: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(ivaServ)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>IVA servicios {viewDetail.iva_servicios_pct ?? 19}% sobre Utilidad: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(ivaServ, viewDetail.tipo_moneda)}</span></p>
             </>) : esAIU(viewDetail) ? (<>
-              <p style={{ color: '#013978', fontSize: 15 }}>Administración ({viewDetail.aiu_admin_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(admin)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Administración ({viewDetail.aiu_admin_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(admin, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 12 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>Imprevistos ({viewDetail.aiu_imprev_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(imprev)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Imprevistos ({viewDetail.aiu_imprev_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(imprev, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 12 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>Utilidad ({viewDetail.aiu_utilidad_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(utilidad)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>Utilidad ({viewDetail.aiu_utilidad_pct || 0}%): <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(utilidad, viewDetail.tipo_moneda)}</span></p>
               <div style={{ height: 12 }} />
-              <p style={{ color: '#013978', fontSize: 15 }}>IVA {viewDetail.pct_impuesto}% sobre Utilidad:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(impuesto)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>IVA {viewDetail.pct_impuesto}% sobre Utilidad:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(impuesto, viewDetail.tipo_moneda)}</span></p>
             </>) : (
-              <p style={{ color: '#013978', fontSize: 15 }}>IVA {viewDetail.pct_impuesto}%:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(impuesto)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>IVA {viewDetail.pct_impuesto}%:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(impuesto, viewDetail.tipo_moneda)}</span></p>
             )}
             <div style={{ height: 12 }} />
-            <p style={{ color: '#000000', fontSize: 18, fontWeight: 800, borderTop: '2px solid rgba(0,0,0,0.15)', paddingTop: 8 }}>TOTAL GENERAL: {monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(total)}</p>
+            <p style={{ color: '#000000', fontSize: 18, fontWeight: 800, borderTop: '2px solid rgba(0,0,0,0.15)', paddingTop: 8 }}>TOTAL GENERAL: {monedaSimbolo(viewDetail.tipo_moneda)}{fmtMoney(total, viewDetail.tipo_moneda)}</p>
           </div>
 
           {viewDetail.observaciones && <p style={{ color: '#013978', fontSize: 13, marginBottom: 16 }}>Observaciones: {viewDetail.observaciones}</p>}
@@ -776,7 +777,7 @@ export default function CotizacionesPage() {
                     <span><span style={{ color: '#013978', fontFamily: 'monospace', marginRight: 8 }}>{p.codigo}</span>{p.descripcion}</span>
                     {yaAgregado
                       ? <span style={{ color: '#16a34a', fontWeight: 700, whiteSpace: 'nowrap', marginLeft: 12 }}>✓ Agregado</span>
-                      : <span style={{ color: '#013978', fontWeight: 600, whiteSpace: 'nowrap', marginLeft: 12 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(p.precio_unitario)}</span>}
+                      : <span style={{ color: '#013978', fontWeight: 600, whiteSpace: 'nowrap', marginLeft: 12 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(p.precio_unitario, selected.tipo_moneda)}</span>}
                   </div>
                   )
                 })}
@@ -832,7 +833,7 @@ export default function CotizacionesPage() {
                         <td style={{ padding: '6px 8px', borderBottom: '1px solid #e2e8f0', width: 70 }}>
                           <input type="number" step="0.1" min="0" max="100" value={d.descuento_pct || ''} onChange={e => updateDetalle(realIdx, 'descuento_pct', parseFloat(e.target.value) || 0)} placeholder="0" style={{ ...inputStyle, fontSize: 12, padding: '4px 6px', textAlign: 'center' }} />
                         </td>
-                        <td style={{ padding: '6px 8px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, fontWeight: 600, textAlign: 'right', width: 110 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(d.subtotal)}</td>
+                        <td style={{ padding: '6px 8px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, fontWeight: 600, textAlign: 'right', width: 110 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(d.subtotal, selected.tipo_moneda)}</td>
                         <td style={{ padding: '6px 8px', borderBottom: '1px solid #e2e8f0', width: 40 }}>
                           <button type="button" onClick={() => removeDetalle(realIdx)} style={{ background: 'none', border: 'none', color: '#fca5a5', cursor: 'pointer', fontSize: 16 }}>×</button>
                         </td>
@@ -846,31 +847,31 @@ export default function CotizacionesPage() {
 
           {/* Totals */}
           <div style={{ textAlign: 'right', marginBottom: 16 }}>
-            <p style={{ color: '#000000', fontSize: 18 }}>Subtotal: <span style={{ color: '#000000', fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(subtotal)}</span></p>
+            <p style={{ color: '#000000', fontSize: 18 }}>Subtotal: <span style={{ color: '#000000', fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(subtotal, selected.tipo_moneda)}</span></p>
             {selected.mezclado_activo ? (
               <>
-                <p style={{ color: '#013978', fontSize: 14, marginTop: 6 }}>Costo Directo Bienes: <span style={{ fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(cdBienes)}</span></p>
-                <p style={{ color: '#013978', fontSize: 14 }}>IVA Bienes {selected.pct_impuesto}%: <span style={{ fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(ivaBienes)}</span></p>
-                <p style={{ color: '#013978', fontSize: 14, marginTop: 8 }}>Costo Directo Servicios: <span style={{ fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(cdServ)}</span></p>
+                <p style={{ color: '#013978', fontSize: 14, marginTop: 6 }}>Costo Directo Bienes: <span style={{ fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(cdBienes, selected.tipo_moneda)}</span></p>
+                <p style={{ color: '#013978', fontSize: 14 }}>IVA Bienes {selected.pct_impuesto}%: <span style={{ fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(ivaBienes, selected.tipo_moneda)}</span></p>
+                <p style={{ color: '#013978', fontSize: 14, marginTop: 8 }}>Costo Directo Servicios: <span style={{ fontWeight: 700 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(cdServ, selected.tipo_moneda)}</span></p>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <span style={{ color: '#013978', fontSize: 15 }}>Administración (servicios)</span>
                   <input type="number" step="0.01" min="0" value={selected.aiu_admin_pct || ''} onChange={e => setSelected({ ...selected, aiu_admin_pct: parseFloat(e.target.value) || 0 })} placeholder="0" style={{ ...inputStyle, width: 70, padding: '4px 6px', textAlign: 'center', fontSize: 13 }} />
                   <span style={{ color: '#013978', fontSize: 15 }}>%</span>
-                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(admin)}</span>
+                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(admin, selected.tipo_moneda)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <span style={{ color: '#013978', fontSize: 15 }}>Imprevistos (servicios)</span>
                   <input type="number" step="0.01" min="0" value={selected.aiu_imprev_pct || ''} onChange={e => setSelected({ ...selected, aiu_imprev_pct: parseFloat(e.target.value) || 0 })} placeholder="0" style={{ ...inputStyle, width: 70, padding: '4px 6px', textAlign: 'center', fontSize: 13 }} />
                   <span style={{ color: '#013978', fontSize: 15 }}>%</span>
-                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(imprev)}</span>
+                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(imprev, selected.tipo_moneda)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <span style={{ color: '#013978', fontSize: 15 }}>Utilidad (servicios)</span>
                   <input type="number" step="0.01" min="0" value={selected.aiu_utilidad_pct || ''} onChange={e => setSelected({ ...selected, aiu_utilidad_pct: parseFloat(e.target.value) || 0 })} placeholder="0" style={{ ...inputStyle, width: 70, padding: '4px 6px', textAlign: 'center', fontSize: 13 }} />
                   <span style={{ color: '#013978', fontSize: 15 }}>%</span>
-                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(utilidad)}</span>
+                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(utilidad, selected.tipo_moneda)}</span>
                 </div>
-                <p style={{ color: '#013978', fontSize: 15, marginTop: 6 }}>IVA servicios {selected.iva_servicios_pct ?? 19}% sobre Utilidad: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(ivaServ)}</span></p>
+                <p style={{ color: '#013978', fontSize: 15, marginTop: 6 }}>IVA servicios {selected.iva_servicios_pct ?? 19}% sobre Utilidad: <span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(ivaServ, selected.tipo_moneda)}</span></p>
               </>
             ) : esAIU(selected) ? (
               <>
@@ -878,26 +879,26 @@ export default function CotizacionesPage() {
                   <span style={{ color: '#013978', fontSize: 15 }}>Administración</span>
                   <input type="number" step="0.01" min="0" value={selected.aiu_admin_pct || ''} onChange={e => setSelected({ ...selected, aiu_admin_pct: parseFloat(e.target.value) || 0 })} placeholder="0" style={{ ...inputStyle, width: 70, padding: '4px 6px', textAlign: 'center', fontSize: 13 }} />
                   <span style={{ color: '#013978', fontSize: 15 }}>%</span>
-                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(admin)}</span>
+                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(admin, selected.tipo_moneda)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <span style={{ color: '#013978', fontSize: 15 }}>Imprevistos</span>
                   <input type="number" step="0.01" min="0" value={selected.aiu_imprev_pct || ''} onChange={e => setSelected({ ...selected, aiu_imprev_pct: parseFloat(e.target.value) || 0 })} placeholder="0" style={{ ...inputStyle, width: 70, padding: '4px 6px', textAlign: 'center', fontSize: 13 }} />
                   <span style={{ color: '#013978', fontSize: 15 }}>%</span>
-                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(imprev)}</span>
+                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(imprev, selected.tipo_moneda)}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 6 }}>
                   <span style={{ color: '#013978', fontSize: 15 }}>Utilidad</span>
                   <input type="number" step="0.01" min="0" value={selected.aiu_utilidad_pct || ''} onChange={e => setSelected({ ...selected, aiu_utilidad_pct: parseFloat(e.target.value) || 0 })} placeholder="0" style={{ ...inputStyle, width: 70, padding: '4px 6px', textAlign: 'center', fontSize: 13 }} />
                   <span style={{ color: '#013978', fontSize: 15 }}>%</span>
-                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(utilidad)}</span>
+                  <span style={{ color: '#013978', fontSize: 15, fontWeight: 600, minWidth: 130, textAlign: 'right' }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(utilidad, selected.tipo_moneda)}</span>
                 </div>
-                <p style={{ color: '#013978', fontSize: 15, marginTop: 6 }}>IVA {selected.pct_impuesto}% sobre Utilidad:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(impuesto)}</span></p>
+                <p style={{ color: '#013978', fontSize: 15, marginTop: 6 }}>IVA {selected.pct_impuesto}% sobre Utilidad:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(impuesto, selected.tipo_moneda)}</span></p>
               </>
             ) : (
-              <p style={{ color: '#013978', fontSize: 15 }}>IVA {selected.pct_impuesto}%:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(impuesto)}</span></p>
+              <p style={{ color: '#013978', fontSize: 15 }}>IVA {selected.pct_impuesto}%:<span style={{ color: '#013978', fontWeight: 600 }}>{monedaSimbolo(selected.tipo_moneda)}{fmtMoney(impuesto, selected.tipo_moneda)}</span></p>
             )}
-            <p style={{ color: '#000000', fontSize: 18, fontWeight: 800, marginTop: 8 }}>TOTAL{(esAIU(selected) || selected.mezclado_activo) ? ' GENERAL' : ''}: {monedaSimbolo(selected.tipo_moneda)}{fmtMoney(total)}</p>
+            <p style={{ color: '#000000', fontSize: 18, fontWeight: 800, marginTop: 8 }}>TOTAL{(esAIU(selected) || selected.mezclado_activo) ? ' GENERAL' : ''}: {monedaSimbolo(selected.tipo_moneda)}{fmtMoney(total, selected.tipo_moneda)}</p>
           </div>
 
           <div style={{ gridColumn: 'span 3', marginBottom: 16 }}>
@@ -935,7 +936,7 @@ export default function CotizacionesPage() {
     const { total } = calcTotals(c)
     return {
       codigo: c.codigo, cliente_nombre: c.cliente_nombre, emision: fDate(c.fecha_emision),
-      vence: fDate(c.fecha_vencimiento), items: c.detalles.length, total: `${monedaSimbolo(c.tipo_moneda)}${fmtMoney(total)}`,
+      vence: fDate(c.fecha_vencimiento), items: c.detalles.length, total: `${monedaSimbolo(c.tipo_moneda)}${fmtMoney(total, c.tipo_moneda)}`,
       situacion: c.situacion,
     }
   })
@@ -991,7 +992,7 @@ export default function CotizacionesPage() {
                       <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{fDate(c.fecha_emision)}</td>
                       <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{fDate(c.fecha_vencimiento)}</td>
                       <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, textAlign: 'center' }}>{c.detalles.length}</td>
-                      <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, fontWeight: 600 }}>{monedaSimbolo(c.tipo_moneda)}{fmtMoney(total)}</td>
+                      <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, fontWeight: 600 }}>{monedaSimbolo(c.tipo_moneda)}{fmtMoney(total, c.tipo_moneda)}</td>
                       <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0' }}>
                         <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, ...statusStyle(c.situacion) }}>{ts(c.situacion)}</span>
                       </td>

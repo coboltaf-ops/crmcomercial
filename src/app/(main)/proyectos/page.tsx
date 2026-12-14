@@ -259,7 +259,7 @@ export default function ProyectosPage() {
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#000', fontSize: 13 }}>{p.cliente_nombre || '—'}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#000', fontSize: 13 }}>{p.responsable || '—'}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#000', fontSize: 13, whiteSpace: 'nowrap' }}>{etiquetaPais(p.pais)}</td>
-                <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#000', fontSize: 13, textAlign: 'right' }}>{fmtMoney(p.monto_aprobado || 0)}</td>
+                <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0', color: '#000', fontSize: 13, textAlign: 'right' }}>{fmtMoney(p.monto_aprobado || 0, p.tipo_moneda)}</td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0' }}><span style={situColor(p.situacion)}>{p.situacion}</span></td>
                 <td style={{ padding: '8px 12px', borderBottom: '1px solid #e2e8f0' }}>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>

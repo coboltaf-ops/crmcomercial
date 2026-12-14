@@ -9,7 +9,7 @@ import { useContactosStore } from '@/features/contactos/store/contactos-store'
 import { useCotizacionesStore } from '@/features/cotizaciones/store/cotizaciones-store'
 import { useOportunidadesStore } from '@/features/oportunidades/store/oportunidades-store'
 import { usePQRSStore } from '@/features/pqrs/store/pqrs-store'
-import { fmtMoney, setMonedaLocale } from '@/shared/lib/format-number'
+import { fmtMonto, setMonedaLocale } from '@/shared/lib/format-number'
 import { useReferenceStore } from '@/features/referencias/store/reference-store'
 import { ciudadesUbicRef } from '@/shared/lib/ubicaciones-ref'
 import { useCurrentUserStore } from '@/features/usuarios-gestion/store/current-user-store'
@@ -243,7 +243,7 @@ export default function ClientesPage() {
                       <td style={tdMono}>{c.codigo}</td>
                       <td style={td}>{fDate(c.fecha_emision)}</td>
                       <td style={td}>{fDate(c.fecha_vencimiento)}</td>
-                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>${fmtMoney(calcTotalCot(c.detalles || [], c.pct_impuesto || 0))}</td>
+                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>{fmtMonto(calcTotalCot(c.detalles || [], c.pct_impuesto || 0), c.tipo_moneda)}</td>
                       <td style={td}><span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(59,130,246,0.2)', color: '#93c5fd' }}>{ts(c.situacion)}</span></td>
                       <td style={td}><button onClick={() => router.push(`/cotizaciones?open=${c.id}&back=${encodeURIComponent(`/clientes?view=${viewDetail.id}&tab=cotizaciones`)}`)} style={{ ...btnStyle, padding: '4px 12px', fontSize: 11, background: '#ea580c', color: '#fff', border: '1px solid #f97316' }}>Abrir</button></td>
                     </tr>
@@ -263,7 +263,7 @@ export default function ClientesPage() {
                     <tr key={o.id} style={{ background: i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'transparent' }}>
                       <td style={{ ...td, color: '#fff', fontWeight: 600 }}>{o.proyecto}</td>
                       <td style={td}><span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(168,85,247,0.2)', color: '#d8b4fe' }}>{o.veredicto}</span></td>
-                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>${fmtMoney(o.monto_estimado || 0)}</td>
+                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>{fmtMonto(o.monto_estimado || 0, o.tipo_moneda)}</td>
                       <td style={td}><span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(34,197,94,0.2)', color: '#86efac' }}>{ts(o.situacion)}</span></td>
                       <td style={td}><button onClick={() => router.push(`/oportunidades?open=${o.id}&back=${encodeURIComponent(`/clientes?view=${viewDetail.id}&tab=oportunidades`)}`)} style={{ ...btnStyle, padding: '4px 12px', fontSize: 11, background: '#ea580c', color: '#fff', border: '1px solid #f97316' }}>Abrir</button></td>
                     </tr>
@@ -431,7 +431,7 @@ export default function ClientesPage() {
                       <td style={tdMono}>{c.codigo}</td>
                       <td style={td}>{fDate(c.fecha_emision)}</td>
                       <td style={td}>{fDate(c.fecha_vencimiento)}</td>
-                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>${fmtMoney(calcTotalCot(c.detalles || [], c.pct_impuesto || 0))}</td>
+                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>{fmtMonto(calcTotalCot(c.detalles || [], c.pct_impuesto || 0), c.tipo_moneda)}</td>
                       <td style={td}><span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(59,130,246,0.2)', color: '#93c5fd' }}>{ts(c.situacion)}</span></td>
                       <td style={td}><button type="button" onClick={() => router.push(`/cotizaciones?open=${c.id}&back=${encodeURIComponent(`/clientes?edit=${cId}&tab=cotizaciones`)}`)} style={{ ...btnStyle, padding: '4px 12px', fontSize: 11, background: '#ea580c', color: '#fff', border: '1px solid #f97316' }}>Abrir</button></td>
                     </tr>
@@ -451,7 +451,7 @@ export default function ClientesPage() {
                     <tr key={o.id} style={{ background: i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'transparent' }}>
                       <td style={{ ...td, color: '#fff', fontWeight: 600 }}>{o.proyecto}</td>
                       <td style={td}><span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(168,85,247,0.2)', color: '#d8b4fe' }}>{o.veredicto}</span></td>
-                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>${fmtMoney(o.monto_estimado || 0)}</td>
+                      <td style={{ ...td, color: '#013978', fontWeight: 700 }}>{fmtMonto(o.monto_estimado || 0, o.tipo_moneda)}</td>
                       <td style={td}><span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 11, fontWeight: 600, background: 'rgba(34,197,94,0.2)', color: '#86efac' }}>{ts(o.situacion)}</span></td>
                       <td style={td}><button type="button" onClick={() => router.push(`/oportunidades?open=${o.id}&back=${encodeURIComponent(`/clientes?edit=${cId}&tab=oportunidades`)}`)} style={{ ...btnStyle, padding: '4px 12px', fontSize: 11, background: '#ea580c', color: '#fff', border: '1px solid #f97316' }}>Abrir</button></td>
                     </tr>

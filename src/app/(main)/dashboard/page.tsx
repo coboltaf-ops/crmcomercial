@@ -85,8 +85,8 @@ export default function DashboardPage() {
   // Factor US$ → Euro (del registro activo más reciente de Factores). Euro = US$ / factor.
   const factorUsdEur = factores.filter(f => f.situacion === 'Activo').slice(-1)[0]?.factor_usd_euro || 0
   const factorPesosUsd = factores.filter(f => f.situacion === 'Activo').slice(-1)[0]?.factor_pesos_usd || 0
-  const usd = (n: number) => `US$ ${fmtMoney(n)}`
-  const eur = (n: number) => factorUsdEur > 0 ? `Euro ${fmtMoney(n / factorUsdEur)}` : 'Euro —'
+  const usd = (n: number) => `US$ ${fmtMoney(n, 'Dólares')}`
+  const eur = (n: number) => factorUsdEur > 0 ? `Euro ${fmtMoney(n / factorUsdEur, 'Euros')}` : 'Euro —'
 
   const opoAbiertas = oportunidades.filter(o => o.situacion === 'Abierta' || o.situacion === 'En Negociación')
   const pqrsAbiertas = pqrs.filter(p => p.situacion !== 'Cerrada')
@@ -248,7 +248,7 @@ export default function DashboardPage() {
   const cotPorSituacion = Object.entries(cotSitMap).map(([situacion, v]) => ({ situacion, ...v })).sort((a, b) => b.valor - a.valor)
   const maxCotValor = Math.max(1, ...cotPorSituacion.map(c => c.valor))
   const totalCotValor = cotPorSituacion.reduce((s, c) => s + c.valor, 0)
-  const cop = (n: number) => `COP ${fmtMoney(n)}`
+  const cop = (n: number) => `COP ${fmtMoney(n, 'Pesos')}`
 
   return (
     <div>

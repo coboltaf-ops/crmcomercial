@@ -2,8 +2,14 @@ import { NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
+import { localeDeMoneda } from '@/shared/lib/format-number'
 
-function fmtMoney(n: number) {
+// MONTOS: sin decimales y con el formato de miles de SU moneda (tipo_moneda).
+function fmtMoney(n: number, tipoMoneda?: string) {
+  return Math.round(Number(n) || 0).toLocaleString(tipoMoneda ? localeDeMoneda(tipoMoneda) : 'en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+}
+// CANTIDADES: conservan sus 2 decimales.
+function fmtCant(n: number) {
   return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
@@ -52,8 +58,8 @@ export async function POST(req: Request) {
       startY: y + 22,
       head: [['Código', 'Descripción', 'Cant.', 'Unidad', 'Precio Unit.', 'Desc.%', 'Subtotal']],
       body: cotizacion.detalles.map((d: { codigo_producto: string; descripcion: string; cantidad: number; unidad_medida: string; precio_unitario: number; descuento_pct: number; subtotal: number }) => [
-        d.codigo_producto, d.descripcion, fmtMoney(d.cantidad), d.unidad_medida,
-        `${fmtMoney(d.precio_unitario)}`, `${d.descuento_pct}%`, `${fmtMoney(d.subtotal)}`
+        d.codigo_producto, d.descripcion, fmtCant(d.cantidad), d.unidad_medida,
+        `${fmtMoney(d.precio_unitario, cotizacion.tipo_moneda)}`, `${d.descuento_pct}%`, `${fmtMoney(d.subtotal, cotizacion.tipo_moneda)}`
       ]),
       styles: { fontSize: 8, cellPadding: 3 },
       headStyles: { fillColor: [30, 27, 75], textColor: 255 },
@@ -63,18 +69,18 @@ export async function POST(req: Request) {
     const finalY = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable?.finalY || 150
     doc.setFontSize(10)
     let ty = finalY + 10
-    doc.text(`Subtotal: ${fmtMoney(subtotal)}`, 140, ty)
+    doc.text(`Subtotal: ${fmtMoney(subtotal, cotizacion.tipo_moneda)}`, 140, ty)
     if (esConstruccion) {
-      ty += 6; doc.text(`Administracion (${cotizacion.aiu_admin_pct || 0}%): ${fmtMoney(admin)}`, 140, ty)
-      ty += 6; doc.text(`Imprevistos (${cotizacion.aiu_imprev_pct || 0}%): ${fmtMoney(imprev)}`, 140, ty)
-      ty += 6; doc.text(`Utilidad (${cotizacion.aiu_utilidad_pct || 0}%): ${fmtMoney(utilidad)}`, 140, ty)
-      ty += 6; doc.text(`IVA ${cotizacion.pct_impuesto}% sobre Utilidad: ${fmtMoney(impuesto)}`, 140, ty)
+      ty += 6; doc.text(`Administracion (${cotizacion.aiu_admin_pct || 0}%): ${fmtMoney(admin, cotizacion.tipo_moneda)}`, 140, ty)
+      ty += 6; doc.text(`Imprevistos (${cotizacion.aiu_imprev_pct || 0}%): ${fmtMoney(imprev, cotizacion.tipo_moneda)}`, 140, ty)
+      ty += 6; doc.text(`Utilidad (${cotizacion.aiu_utilidad_pct || 0}%): ${fmtMoney(utilidad, cotizacion.tipo_moneda)}`, 140, ty)
+      ty += 6; doc.text(`IVA ${cotizacion.pct_impuesto}% sobre Utilidad: ${fmtMoney(impuesto, cotizacion.tipo_moneda)}`, 140, ty)
     } else {
-      ty += 6; doc.text(`IVA ${cotizacion.pct_impuesto}%: ${fmtMoney(impuesto)}`, 140, ty)
+      ty += 6; doc.text(`IVA ${cotizacion.pct_impuesto}%: ${fmtMoney(impuesto, cotizacion.tipo_moneda)}`, 140, ty)
     }
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
-    ty += 8; doc.text(`TOTAL: ${fmtMoney(total)}`, 140, ty)
+    ty += 8; doc.text(`TOTAL: ${fmtMoney(total, cotizacion.tipo_moneda)}`, 140, ty)
 
     if (cotizacion.observaciones) {
       doc.setFont('helvetica', 'normal')
@@ -108,20 +114,20 @@ export async function POST(req: Request) {
               ${cotizacion.detalles.map((d: { descripcion: string; cantidad: number; subtotal: number }, i: number) => `
                 <tr style="background:${i % 2 === 0 ? '#fff' : '#f9fafb'}">
                   <td style="padding:6px 8px;font-size:12px;border-bottom:1px solid #e5e7eb">${d.descripcion}</td>
-                  <td style="padding:6px 8px;font-size:12px;text-align:center;border-bottom:1px solid #e5e7eb">${fmtMoney(d.cantidad)}</td>
-                  <td style="padding:6px 8px;font-size:12px;text-align:right;border-bottom:1px solid #e5e7eb">${fmtMoney(d.subtotal)}</td>
+                  <td style="padding:6px 8px;font-size:12px;text-align:center;border-bottom:1px solid #e5e7eb">${fmtCant(d.cantidad)}</td>
+                  <td style="padding:6px 8px;font-size:12px;text-align:right;border-bottom:1px solid #e5e7eb">${fmtMoney(d.subtotal, cotizacion.tipo_moneda)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>
           <div style="text-align:right;font-size:14px">
-            <p>Subtotal: <strong>${fmtMoney(subtotal)}</strong></p>
+            <p>Subtotal: <strong>${fmtMoney(subtotal, cotizacion.tipo_moneda)}</strong></p>
             ${esConstruccion ? `
-            <p>Administración (${cotizacion.aiu_admin_pct || 0}%): <strong>${fmtMoney(admin)}</strong></p>
-            <p>Imprevistos (${cotizacion.aiu_imprev_pct || 0}%): <strong>${fmtMoney(imprev)}</strong></p>
-            <p>Utilidad (${cotizacion.aiu_utilidad_pct || 0}%): <strong>${fmtMoney(utilidad)}</strong></p>
-            <p>IVA ${cotizacion.pct_impuesto}% sobre Utilidad: <strong>${fmtMoney(impuesto)}</strong></p>` : `
-            <p>IVA ${cotizacion.pct_impuesto}%: <strong>${fmtMoney(impuesto)}</strong></p>`}
-            <p style="font-size:18px;color:#1e1b4b">Total: <strong>${fmtMoney(total)}</strong></p>
+            <p>Administración (${cotizacion.aiu_admin_pct || 0}%): <strong>${fmtMoney(admin, cotizacion.tipo_moneda)}</strong></p>
+            <p>Imprevistos (${cotizacion.aiu_imprev_pct || 0}%): <strong>${fmtMoney(imprev, cotizacion.tipo_moneda)}</strong></p>
+            <p>Utilidad (${cotizacion.aiu_utilidad_pct || 0}%): <strong>${fmtMoney(utilidad, cotizacion.tipo_moneda)}</strong></p>
+            <p>IVA ${cotizacion.pct_impuesto}% sobre Utilidad: <strong>${fmtMoney(impuesto, cotizacion.tipo_moneda)}</strong></p>` : `
+            <p>IVA ${cotizacion.pct_impuesto}%: <strong>${fmtMoney(impuesto, cotizacion.tipo_moneda)}</strong></p>`}
+            <p style="font-size:18px;color:#1e1b4b">Total: <strong>${fmtMoney(total, cotizacion.tipo_moneda)}</strong></p>
           </div>
         </div>
         <p style="text-align:center;color:#9ca3af;font-size:11px;margin-top:16px">CRM Comercial</p>

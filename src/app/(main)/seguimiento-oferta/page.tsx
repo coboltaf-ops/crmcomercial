@@ -220,7 +220,7 @@ export default function SeguimientoOfertaPage() {
       [L('Fecha Final Consultas', 'Inquiry End Date'), o.fecha_final_consultas ? fDate(o.fecha_final_consultas) : '-'],
       [L('Fecha Presentar Oferta', 'Offer Submission Date'), o.fecha_presentar_oferta ? fDate(o.fecha_presentar_oferta) : '-'],
       [L('Fecha Real Presentación', 'Actual Submission Date'), o.fecha_real_presentacion_oferta ? fDate(o.fecha_real_presentacion_oferta) : '-'],
-      [L('Monto Real Oferta', 'Actual Offer Amount'), `${monedaSimbolo(o.tipo_moneda)}${fmtMoney(o.monto_real_oferta || 0)}`],
+      [L('Monto Real Oferta', 'Actual Offer Amount'), `${monedaSimbolo(o.tipo_moneda)}${fmtMoney(o.monto_real_oferta || 0, o.tipo_moneda)}`],
       [L('Fecha Esperada Veredicto', 'Expected Verdict Date'), o.fecha_esperada_veredicto ? fDate(o.fecha_esperada_veredicto) : '-'],
       [L('Veredicto', 'Verdict'), o.veredicto || '-'], [L('Empresa Ganadora', 'Winning Company'), o.empresa_ganadora || '-'],
       [L('Situación', 'Status'), o.situacion || '-'],
@@ -312,7 +312,7 @@ export default function SeguimientoOfertaPage() {
                     <td style={td}>{o.fecha_registro ? fDate(o.fecha_registro) : '—'}</td>
                     <td style={td}>{o.cliente_nombre}</td>
                     <td style={td}>{o.proyecto}</td>
-                    <td style={td}>{monedaSimbolo(o.tipo_moneda)}{fmtMoney(o.monto_real_oferta || 0)}</td>
+                    <td style={td}>{monedaSimbolo(o.tipo_moneda)}{fmtMoney(o.monto_real_oferta || 0, o.tipo_moneda)}</td>
                     <td style={td}>{o.veredicto || '—'}</td>
                     <td style={td}>{o.situacion || '—'}</td>
                     <td style={td}>

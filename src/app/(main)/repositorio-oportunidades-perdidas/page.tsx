@@ -100,7 +100,7 @@ export default function RepositorioOportunidadesPerdidasPage() {
                   <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, maxWidth: 280 }}>{o.proyecto}</td>
                   <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13 }}>{o.cliente_nombre}</td>
                   <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, whiteSpace: 'nowrap' }}>{etiquetaPais(o.pais)}</td>
-                  <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, fontWeight: 600, textAlign: 'right' }}>US$ {fmtMoney(o.monto_estimado || 0)}</td>
+                  <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 13, fontWeight: 600, textAlign: 'right' }}>US$ {fmtMoney(o.monto_estimado || 0, 'Dólares')}</td>
                   <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12 }}>{o.veredicto || '-'}</td>
                   <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', color: '#013978', fontSize: 12, whiteSpace: 'nowrap' }}>{o.archivado_en ? fDate(o.archivado_en) : '-'}</td>
                   <td style={{ padding: '10px 14px', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>
@@ -130,7 +130,7 @@ export default function RepositorioOportunidadesPerdidasPage() {
               {row(L('Contacto', 'Contact'), ver.contacto_nombre)}
               {row(L('Ciudad', 'City'), ver.ciudad)}
               {row(L('País', 'Country'), etiquetaPais(ver.pais))}
-              {row('Estimado USA', `US$ ${fmtMoney(ver.monto_estimado || 0)}`)}
+              {row('Estimado USA', `US$ ${fmtMoney(ver.monto_estimado || 0, 'Dólares')}`)}
               {row(L('Probable %', 'Probable %'), `${ver.probable_pct || 0}%`)}
               {row(L('Adjudicación', 'Award'), ver.adjudicacion)}
               {row(L('Veredicto', 'Verdict'), ver.veredicto)}
