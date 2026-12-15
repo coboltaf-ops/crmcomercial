@@ -1,5 +1,8 @@
 'use client'
 import { useEmpresaStore } from '@/features/empresa/store/empresa-store'
+import { useCurrentUserStore } from '@/features/usuarios-gestion/store/current-user-store'
+import { usePaisFiltroStore } from '@/features/ui/pais-filtro-store'
+import { esGlobal } from '@/shared/lib/paises'
 
 interface ModuleHeaderProps {
   title: string
@@ -9,6 +12,22 @@ interface ModuleHeaderProps {
 export default function ModuleHeader({ title, subtitle }: ModuleHeaderProps) {
   const empresas = useEmpresaStore(s => s.empresas)
   const empresa = empresas[0]
+
+  // El nombre de la empresa se muestra según el PAÍS que se está accediendo:
+  //  - Usuario de un país: su propio país (Colombia/Perú/Ecuador).
+  //  - Usuario GLOBAL (Admin): el país del selector "país que estoy viendo".
+  //    Si está en "Todos los países", se muestra solo la marca base (sin país).
+  const user = useCurrentUserStore(s => s.user)
+  const paisFiltro = usePaisFiltroStore(s => s.paisFiltro)
+  const usuarioGlobal = esGlobal(user?.pais || '')
+  const paisActivo = usuarioGlobal ? paisFiltro : (user?.pais || '')
+  // Marca base = nombre guardado sin el sufijo de país (para recomponerlo).
+  const baseNombre = (empresa?.nombre || '')
+    .replace(/\s+(COLOMBIA|PER[UÚ]|ECUADOR|GLOBAL|LATAM)\s*$/i, '')
+    .trim()
+  const nombreMostrar = paisActivo
+    ? `${baseNombre || 'NORTON'} ${paisActivo.toUpperCase()}`
+    : (empresa?.nombre || baseNombre)
 
   return (
     <div style={{
