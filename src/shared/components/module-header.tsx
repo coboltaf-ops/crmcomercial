@@ -95,14 +95,14 @@ export default function ModuleHeader({ title, subtitle }: ModuleHeaderProps) {
             {subtitle}
           </p>
         )}
-        {empresa?.nombre && (
+        {nombreMostrar && (
           <p style={{
             color: '#1e40af',
             fontSize: 13,
             fontWeight: 600,
             margin: '8px 0 0 0'
           }}>
-            {empresa.nombre}
+            {nombreMostrar}
           </p>
         )}
       </div>
