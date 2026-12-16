@@ -28,6 +28,15 @@ import { PAISES_ACTIVOS, esGlobal, etiquetaPais } from '@/shared/lib/paises'
 
 const today = todayColombia()
 
+// Moneda local del campo "Estimado" según el país del registro:
+//  Colombia → COP · Perú → Soles (S/) · Ecuador → US$.
+const monedaLocalOportunidad = (pais?: string): { tag: string; simbolo: string } => {
+  const p = (pais || '').toLowerCase()
+  if (p.includes('per')) return { tag: 'Soles', simbolo: 'S/' }
+  if (p.includes('ecuad')) return { tag: 'US$', simbolo: 'US$' }
+  return { tag: 'COP', simbolo: 'COP' } // Colombia / por defecto
+}
+
 const emptyOportunidad = (codigo: string, responsable: string, pais: string): Oportunidad => ({
   id: '', codigo,
   proyecto: '', cliente_id: '', cliente_nombre: '',
@@ -238,7 +247,7 @@ export default function OportunidadesPage() {
               { l: t('lbl.cliente'), v: clienteNode },
               { l: t('lbl.ciudad'), v: viewDetail.ciudad || '-' },
               { l: t('lbl.pais'), v: etiquetaPais(viewDetail.pais) || '-' },
-              { l: 'Estimado COP', v: `COP ${fmtMoney(viewDetail.estimado_cop || 0)}` },
+              { l: `Estimado ${monedaLocalOportunidad(viewDetail.pais).tag}`, v: `${monedaLocalOportunidad(viewDetail.pais).simbolo} ${fmtMoney(viewDetail.estimado_cop || 0)}` },
               { l: 'Estimado USA', v: `US$ ${fmtMoney(viewDetail.monto_estimado || 0)}` },
               { l: t('lbl.situacion'), v: viewDetail.situacion },
               { l: t('lbl.responsable'), v: viewDetail.responsable },
@@ -428,7 +437,7 @@ export default function OportunidadesPage() {
               )}
             </div>
             <div>
-              <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{es ? 'Estimado COP *' : 'Estimated COP *'}</label>
+              <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{(es ? 'Estimado ' : 'Estimated ') + monedaLocalOportunidad(selected.pais).tag + ' *'}</label>
               {verLectura ? <div className="ver-box">{fmtMoney(selected.estimado_cop || 0) || '—'}</div> : <MoneyInput value={selected.estimado_cop || 0} onChange={n => setSelected({ ...selected, estimado_cop: n })} required placeholder="0" style={inputStyle} />}
             </div>
             <div>
