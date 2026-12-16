@@ -37,6 +37,14 @@ const monedaLocalOportunidad = (pais?: string): { tag: string; simbolo: string }
   return { tag: 'COP', simbolo: 'COP' } // Colombia / por defecto
 }
 
+// Tasa de moneda local por 1 US$ para auto-convertir el Estimado local → Estimado USA.
+//  Perú: 1 US$ = 3.40 Soles. 0 = no auto-convertir (Colombia/Ecuador: manual).
+const tasaLocalPorUsdOportunidad = (pais?: string): number => {
+  const p = (pais || '').toLowerCase()
+  if (p.includes('per')) return 3.40
+  return 0
+}
+
 const emptyOportunidad = (codigo: string, responsable: string, pais: string): Oportunidad => ({
   id: '', codigo,
   proyecto: '', cliente_id: '', cliente_nombre: '',
@@ -437,7 +445,10 @@ export default function OportunidadesPage() {
             </div>
             <div>
               <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{(es ? 'Estimado ' : 'Estimated ') + monedaLocalOportunidad(selected.pais).tag + ' *'}</label>
-              {verLectura ? <div className="ver-box">{fmtMoney(selected.estimado_cop || 0) || '—'}</div> : <MoneyInput value={selected.estimado_cop || 0} onChange={n => setSelected({ ...selected, estimado_cop: n })} required placeholder="0" style={inputStyle} />}
+              {verLectura ? <div className="ver-box">{fmtMoney(selected.estimado_cop || 0) || '—'}</div> : <MoneyInput value={selected.estimado_cop || 0} onChange={n => {
+                const tasa = tasaLocalPorUsdOportunidad(selected.pais)
+                setSelected({ ...selected, estimado_cop: n, ...(tasa > 0 ? { monto_estimado: Math.round(n / tasa) } : {}) })
+              }} required placeholder="0" style={inputStyle} />}
             </div>
             <div>
               <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{es ? 'Estimado USA *' : 'Estimated USD *'}</label>
