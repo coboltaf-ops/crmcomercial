@@ -105,6 +105,11 @@ const initialData: RefData = {
     { id: '4', descripcion: 'Evento', situacion: true },
     { id: '5', descripcion: 'Redes Sociales', situacion: true },
   ],
+  responsable_oportunidad: [
+    { id: '1', descripcion: 'Jose David Palomares', situacion: true },
+    { id: '2', descripcion: 'Monica', situacion: true },
+    { id: '3', descripcion: 'Jorge Lurita', situacion: true },
+  ],
   etapa_oportunidad: [
     { id: '1', descripcion: 'Prospección', situacion: true },
     { id: '2', descripcion: 'Calificación', situacion: true },

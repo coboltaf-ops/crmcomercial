@@ -38,6 +38,7 @@ export const REFERENCE_TABLES = [
   { id: 'tipo_moneda', label: 'Tipo Moneda' },
   { id: 'condiciones_pago', label: 'Condiciones de Pago' },
   { id: 'origen_oportunidad', label: 'Origen Oportunidad' },
+  { id: 'responsable_oportunidad', label: 'Responsable Oportunidad' },
   { id: 'etapa_oportunidad', label: 'Etapa Oportunidad' },
   { id: 'veredicto_oferta', label: 'Veredicto' },
   { id: 'situacion_oferta', label: 'Situación Oferta' },

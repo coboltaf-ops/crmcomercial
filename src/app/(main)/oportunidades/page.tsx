@@ -77,7 +77,6 @@ export default function OportunidadesPage() {
   const allClientes = useClientesStore(s => s.clientes)
   const allContactos = useContactosStore(s => s.contactos)
   const refData = useReferenceStore(s => s.data)
-  const vendedores = useReferenceStore(s => s.vendedores)
 
   const [selected, setSelected] = useState<Oportunidad | null>(null)
   const [isForm, setIsForm] = useState(false)
@@ -461,13 +460,10 @@ export default function OportunidadesPage() {
               <label style={{ color: '#013978', fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>{t('lbl.responsable')}</label>
               {verLectura ? <div className="ver-box">{(selected.responsable || '') || '—'}</div> : (<select value={selected.responsable || ''} onChange={e => setSelected({ ...selected, responsable: e.target.value })} style={inputStyle}>
                 <option value="">{idioma === 'en' ? 'Select...' : 'Seleccionar...'}</option>
-                {selected.responsable && !vendedores.some(v => `${v.nombre} ${v.apellido}`.trim() === selected.responsable) && (
+                {selected.responsable && !refOptions('responsable_oportunidad').includes(selected.responsable) && (
                   <option value={selected.responsable}>{selected.responsable}</option>
                 )}
-                {vendedores.filter(v => v.situacion).map(v => {
-                  const nombre = `${v.nombre} ${v.apellido}`.trim()
-                  return <option key={v.id} value={nombre}>{nombre}</option>
-                })}
+                {refOptions('responsable_oportunidad').map(o => <option key={o} value={o}>{o}</option>)}
               </select>)}
             </div>
           </div>
