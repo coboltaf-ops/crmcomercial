@@ -38,10 +38,12 @@ const monedaLocalOportunidad = (pais?: string): { tag: string; simbolo: string }
 }
 
 // Tasa de moneda local por 1 US$ para auto-convertir el Estimado local → Estimado USA.
-//  Perú: 1 US$ = 3.40 Soles. 0 = no auto-convertir (Colombia/Ecuador: manual).
+//  Perú: 1 US$ = 3.40 Soles. Ecuador: moneda local = US$ → tasa 1 (mismo valor).
+//  0 = no auto-convertir (Colombia: manual).
 const tasaLocalPorUsdOportunidad = (pais?: string): number => {
   const p = (pais || '').toLowerCase()
   if (p.includes('per')) return 3.40
+  if (p.includes('ecuad')) return 1
   return 0
 }
 
