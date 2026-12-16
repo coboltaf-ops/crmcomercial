@@ -82,9 +82,24 @@ export default function DashboardPage() {
   // Dashboard HQ multi-moneda (US$/COP/Euro): fija el formato al país por defecto del CRM
   // (evita heredar el locale de la página anterior, que es module-level).
   setMonedaLocale(PAISES_ACTIVOS[0]?.codigo)
-  // Factor US$ → Euro (del registro activo más reciente de Factores). Euro = US$ / factor.
-  const factorUsdEur = factores.filter(f => f.situacion === 'Activo').slice(-1)[0]?.factor_usd_euro || 0
-  const factorPesosUsd = factores.filter(f => f.situacion === 'Activo').slice(-1)[0]?.factor_pesos_usd || 0
+  // Factores de conversión POR PAÍS (según el país activo del dashboard).
+  // Se toma el registro Activo más reciente del país; si el usuario es GLOBAL y
+  // no hay filtro, cae al más reciente global. Euro = US$ / factorUsdEur.
+  const factoresActivos = factores.filter(f => f.situacion === 'Activo')
+  const factorPaisActivo = (() => {
+    const delPais = paisMapa ? factoresActivos.filter(f => (f.pais || '') === paisMapa) : []
+    return (delPais.length ? delPais : factoresActivos).slice(-1)[0]
+  })()
+  // Tasa de moneda local por US$ según el país. Perú = 3.40 Soles/US$ fijo
+  // mientras no exista un registro de Factores para Perú (garantiza la conversión
+  // de Soles en todos los casos). Otros países usan su registro, 0 si no hay.
+  const tasaLocalPorUsd = (pais: string, valorRegistro?: number): number => {
+    if (valorRegistro && valorRegistro > 0) return valorRegistro
+    if ((pais || '').toLowerCase().includes('per')) return 3.40
+    return 0
+  }
+  const factorUsdEur = factorPaisActivo?.factor_usd_euro || 0
+  const factorPesosUsd = tasaLocalPorUsd(paisMapa, factorPaisActivo?.factor_pesos_usd)
   const usd = (n: number) => `US$ ${fmtMoney(n, 'Dólares')}`
   const eur = (n: number) => factorUsdEur > 0 ? `Euro ${fmtMoney(n / factorUsdEur, 'Euros')}` : 'Euro —'
 

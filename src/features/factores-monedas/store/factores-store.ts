@@ -8,6 +8,7 @@ export interface FactorMoneda {
   factor_pesos_usd: number    // Factor Pesos a US$
   factor_usd_euro: number     // Factor US$ a Euro
   situacion: string           // Activo / Inactivo
+  pais?: string               // país del registro (sellado por la API multipaís)
   creado_por?: string
   creado_por_usuario?: string
   creado_en?: string
