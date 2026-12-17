@@ -743,7 +743,7 @@ export default function OportunidadesPage() {
             ? <button onClick={handleArchivarPerdidas} style={{ ...btnStyle, background: '#facc15', color: '#000000', fontWeight: 800 }}>🗃️ {es ? 'Repositorio Oportunidades' : 'Opportunities Archive'}</button>
             : <span />}
           {permisos.crear && (
-            <button onClick={() => { setSelected(emptyOportunidad(nextConsecutivo('OPP-', oportunidades.map(o => o.codigo)).codigo, '', usuarioGlobal ? (PAISES_ACTIVOS[0]?.codigo || 'Colombia') : paisUsuario)); setIsForm(true) }} style={{ ...btnStyle, background: '#0f1b3d', color: '#ffffff' }}>{t('page.oportunidades.btnNuevo')}</button>
+            <button onClick={() => { setSelected(emptyOportunidad(nextConsecutivo('OPP-', oportunidades.map(o => o.codigo)).codigo, '', usuarioGlobal ? (filtroPais || PAISES_ACTIVOS[0]?.codigo || 'Colombia') : paisUsuario)); setIsForm(true) }} style={{ ...btnStyle, background: '#0f1b3d', color: '#ffffff' }}>{t('page.oportunidades.btnNuevo')}</button>
           )}
         </div>
       )}
