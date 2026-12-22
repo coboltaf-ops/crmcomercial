@@ -42,17 +42,10 @@ export const MODULOS_CRM = [
   { id: 'factores-monedas', label: 'Factores Conversión Monedas' },
 ]
 
-export const ROLES = ['Admin', 'Dirección LATAM', 'Ventas', 'Soporte', 'Gerencia']
-
-// Roles con acceso a las vistas privadas de Dirección (p.ej. Gráficos Consolidados
-// multipaís). Asignar «Dirección LATAM» a David y a quien deba navegar TODO, incluidos
-// los gráficos privados. (Debe ir junto con país = GLOBAL para ver todos los países.)
-export const ROLES_DIRECCION = ['Dirección LATAM', 'Direccion LATAM']
+export const ROLES = ['Admin', 'Ventas', 'Soporte', 'Gerencia']
 
 export const PERMISOS_DEFAULT: Record<string, PermisoModulo[]> = {
   Admin: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: true, editar: true, eliminar: true })),
-  // Dirección LATAM = acceso total (como Admin): navega TODO + ve las vistas privadas.
-  'Dirección LATAM': MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: true, editar: true, eliminar: true })),
   Ventas: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: ['clientes', 'contactos', 'oportunidades', 'cotizaciones', 'prospectos'].includes(m.id), editar: ['clientes', 'contactos', 'oportunidades', 'cotizaciones', 'prospectos'].includes(m.id), eliminar: false })),
   Soporte: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: m.id === 'pqrs', editar: m.id === 'pqrs', eliminar: false })),
   Gerencia: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: false, editar: false, eliminar: false })),
