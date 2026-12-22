@@ -19,6 +19,9 @@ interface RolesState {
 
 const defaultRoles: Rol[] = [
   { id: 'admin', nombre: 'Admin', permisos: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: true, editar: true, eliminar: true })) },
+  // Dirección LATAM = acceso total (como Admin) + ve las vistas privadas de Dirección
+  // (Gráficos Consolidados multipaís). Asignar a David y a la Dirección; país = GLOBAL.
+  { id: 'direccion-latam', nombre: 'Dirección LATAM', permisos: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: true, editar: true, eliminar: true })) },
   { id: 'ventas', nombre: 'Ventas', permisos: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: ['clientes', 'contactos', 'oportunidades', 'cotizaciones', 'prospectos'].includes(m.id), editar: ['clientes', 'contactos', 'oportunidades', 'cotizaciones', 'prospectos'].includes(m.id), eliminar: false })) },
   { id: 'soporte', nombre: 'Soporte', permisos: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: m.id === 'pqrs', editar: m.id === 'pqrs', eliminar: false })) },
   { id: 'gerencia', nombre: 'Gerencia', permisos: MODULOS_CRM.map(m => ({ modulo: m.id, leer: true, crear: false, editar: false, eliminar: false })) },
