@@ -66,12 +66,6 @@
     "codigo_acceso": "ACC-UYSVKQ"
   },
   {
-    "id": "9ca43855-b3c9-46b0-b75f-29c484167a7b",
-    "codigo": "CLI-00013",
-    "razon_social": "NORTON EDIFICIOS INDUSTRIALES ECUADOR ",
-    "codigo_acceso": "ACC-V7747G"
-  },
-  {
     "id": "aaaa33bf-54f5-404a-acc7-20153b66a3d9",
     "codigo": "CLI-00014",
     "razon_social": "ZOFRACAR S.A.S",
@@ -286,5 +280,71 @@
     "codigo": "CLI-00049",
     "razon_social": "MAQUINARIA TECNOLOGIA Y CONSTRUCCION S.A.S.",
     "codigo_acceso": "ACC-8KPLKB"
+  },
+  {
+    "id": "105cd859-dc19-49cc-afff-db8878b3fa71",
+    "codigo": "CLI-00001",
+    "razon_social": "FERREYROS S.A.",
+    "codigo_acceso": "ACC-CV5AMK"
+  },
+  {
+    "id": "29f1a591-a2b1-49b3-88c8-cd00c4487a6f",
+    "codigo": "CLI-00002",
+    "razon_social": "COSAPI S.A.",
+    "codigo_acceso": "ACC-JV46GL"
+  },
+  {
+    "id": "c6966d4f-d532-4a52-b2e6-73941780acd6",
+    "codigo": "CLI-00003",
+    "razon_social": " FP MAYORISTA S.A.C.",
+    "codigo_acceso": "ACC-NTP5R2"
+  },
+  {
+    "id": "81861f8c-f51f-4cf2-9bf6-ab171d19a6f6",
+    "codigo": "CLI-00004",
+    "razon_social": " MOLINO EL TRIUNFO S A",
+    "codigo_acceso": "ACC-Q3NW59"
+  },
+  {
+    "id": "5cc92925-9c64-48d5-a9f2-ec99b4c96c22",
+    "codigo": "CLI-00005",
+    "razon_social": "CORPORACION MONTE AZUL S.A.",
+    "codigo_acceso": "ACC-WR7G7R"
+  },
+  {
+    "id": "7fde5a4a-9e0e-476d-a46d-9e10700b8edf",
+    "codigo": "CLI-00006",
+    "razon_social": " CORPORACION PERUANA DE PRODUCTOS QUIMICOS S.A.",
+    "codigo_acceso": "ACC-YSQ9U6"
+  },
+  {
+    "id": "b531a0f4-3936-412f-af03-3fd0110f7873",
+    "codigo": "CLI-00007",
+    "razon_social": "AGROVET MARKET S.A",
+    "codigo_acceso": "ACC-KU5DTD"
+  },
+  {
+    "id": "e2f16b8b-eb69-40d7-8f4e-863d2f1ad01a",
+    "codigo": "CLI-00008",
+    "razon_social": " INMOBILIARIA KORICANCHA SOCIEDAD ANONIMA",
+    "codigo_acceso": "ACC-5DMZM5"
+  },
+  {
+    "id": "77b0a50d-5392-4701-8819-b48205bc951a",
+    "codigo": "CLI-00009",
+    "razon_social": "DELICE S.A.C",
+    "codigo_acceso": "ACC-E4FVBL"
+  },
+  {
+    "id": "b9735a8e-0646-40e0-a8ca-eff252755aa4",
+    "codigo": "CLI-00010",
+    "razon_social": " QUIMPAC S.A.",
+    "codigo_acceso": "ACC-FEK4TE"
+  },
+  {
+    "id": "161888b1-775c-48ab-a0a7-a2bdf25fb266",
+    "codigo": "CLI-00011",
+    "razon_social": " FAMESA EXPLOSIVOS S.A.C.",
+    "codigo_acceso": "ACC-FCDGB2"
   }
 ]
