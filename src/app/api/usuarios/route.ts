@@ -78,6 +78,16 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Tope de licencia: máximo 20 usuarios ACTIVOS (refuerzo en servidor, a prueba de bypass).
+    const MAX_USUARIOS_ACTIVOS = 20
+    const activos = finalList.filter((u) => String(u.situacion ?? 'Activo') === 'Activo').length
+    if (activos > MAX_USUARIOS_ACTIVOS) {
+      return NextResponse.json(
+        { error: `Límite alcanzado: máximo ${MAX_USUARIOS_ACTIVOS} usuarios activos permitidos. Desactive uno antes de activar o crear otro.` },
+        { status: 409 },
+      )
+    }
+
     const segura = cifrarClaves(finalList, actual as UsuarioRow[])
     await writeList(KV_KEY, segura)
     return NextResponse.json({ ok: true })

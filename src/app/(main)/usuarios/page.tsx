@@ -55,7 +55,7 @@ export default function UsuariosPage() {
     }
   }
 
-  const MAX_USUARIOS_ACTIVOS = 10
+  const MAX_USUARIOS_ACTIVOS = 20
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
