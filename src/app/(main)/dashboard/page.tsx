@@ -37,10 +37,12 @@ export default function DashboardPage() {
   const currentUser = useCurrentUserStore(s => s.user)
   const paisFiltro = usePaisFiltroStore(s => s.paisFiltro)
   const usuarioGlobal = esGlobal(currentUser?.pais || '')
-  // Vista consolidada multipaís (Gráficos Consolidados): para la Dirección LATAM.
-  // La ven los usuarios GLOBAL/HQ (como David, Director LATAM) + allowlist por login.
-  const puedeVerConsolidado = usuarioGlobal ||
-    /directorlatam|david/i.test(`${currentUser?.usuario || ''} ${currentUser?.correo || ''} ${currentUser?.nombre || ''}`)
+  // Vista consolidada multipaís (Gráficos Consolidados): EXCLUSIVA de David
+  // (Jose David Palomares, Director LATAM). NO la ve ningún otro usuario, aunque
+  // sea GLOBAL. Se identifica por su login `directorlatam` o su nombre/correo «David».
+  // Para sumar otra persona, agrega su identificador a este patrón.
+  const puedeVerConsolidado =
+    /directorlatam|\bdavid\b/i.test(`${currentUser?.usuario || ''} ${currentUser?.correo || ''} ${currentUser?.nombre || ''}`)
   function fp<T extends { pais?: string }>(arr: T[]): T[] { return (usuarioGlobal && paisFiltro) ? (arr || []).filter(x => x.pais === paisFiltro) : (arr || []) }
 
   // ── Mapa del país seleccionado ──────────────────────────────────────────
