@@ -183,9 +183,11 @@ function CardPais({ r }: { r: ResumenPais }) {
                     </span>
                     <span style={{ fontSize: 12, fontWeight: 900, color: cs, whiteSpace: 'nowrap' }}>{fmtUsd(e.montoEur)}</span>
                   </div>
-                  <div style={{ background: '#eef2f7', borderRadius: 7, height: 18, border: '1px solid #dbe4ee', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.max(6, (e.montoEur / maxMonto) * 100)}%`, backgroundColor: cs, height: '100%', borderRadius: 6, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
-                  </div>
+                  {/* Barra en SVG (el fill sobrevive al modo alto contraste, igual que los anillos) */}
+                  <svg width="100%" height={18} style={{ display: 'block' }} preserveAspectRatio="none">
+                    <rect x={0} y={0} width="100%" height={18} rx={6} ry={6} fill="#eef2f7" stroke="#dbe4ee" />
+                    <rect x={0} y={0} width={`${Math.max(6, (e.montoEur / maxMonto) * 100)}%`} height={18} rx={6} ry={6} fill={cs} />
+                  </svg>
                   <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2, textAlign: 'right' }}>{fmtEur(e.montoEur)}</div>
                 </div>
                 )
@@ -209,9 +211,10 @@ function BarrasComparativas({ titulo, icono, datos }: { titulo: string; icono: s
         {datos.map((d) => (
           <div key={d.pais} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 90, fontSize: 13, fontWeight: 700, color: '#334155' }}>{d.bandera} {d.pais}</div>
-            <div style={{ flex: 1, background: '#d6e0ec', borderRadius: 8, height: 28, overflow: 'hidden', border: '1px solid #c2d1e2' }}>
-              <div style={{ width: `${Math.max(8, (d.n / max) * 100)}%`, background: COLORES_PAIS[d.pais] || AZUL2, height: '100%', borderRadius: 7, minWidth: 8, transition: 'width 0.4s', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
-            </div>
+            <svg style={{ flex: 1, display: 'block' }} width="100%" height={28} preserveAspectRatio="none">
+              <rect x={0} y={0} width="100%" height={28} rx={7} ry={7} fill="#d6e0ec" stroke="#c2d1e2" />
+              <rect x={0} y={0} width={`${Math.max(8, (d.n / max) * 100)}%`} height={28} rx={7} ry={7} fill={COLORES_PAIS[d.pais] || AZUL2} />
+            </svg>
             <div style={{ width: 44, fontSize: 16, fontWeight: 900, color: COLORES_PAIS[d.pais] || AZUL2, textAlign: 'right' }}>{d.n.toLocaleString()}</div>
           </div>
         ))}
@@ -332,7 +335,9 @@ export default function ConsolidadoPage() {
   const totPipelineEur = resumenes.reduce((s, r) => s + r.pipeline, 0)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    // forcedColorAdjust:'none' → que el modo "alto contraste" / forced-colors del
+    // navegador NO borre los fondos de las barras (si no, salen blancas).
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, forcedColorAdjust: 'none' }}>
       {/* Encabezado */}
       <div style={{ background: `linear-gradient(135deg, ${AZUL} 0%, ${AZUL2} 100%)`, borderRadius: 18, padding: '22px 26px', boxShadow: '0 8px 24px rgba(0,0,0,0.2)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
