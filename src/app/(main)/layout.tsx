@@ -363,6 +363,27 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
             <button title={paisFiltro ? etiquetaPais(paisFiltro) : (idioma === 'en' ? 'All countries' : 'Todos los países')} onClick={() => setCollapsed(false)}
               style={{ marginBottom: 8, padding: '8px 0', borderRadius: 8, background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.18)', color: '#fff', fontSize: 18, cursor: 'pointer' }}>🌎</button>
           )}
+          {/* ── Acceso Consolidado LATAM — SOLO usuarios GLOBAL (Dirección/HQ). Isla aislada, solo lectura. ── */}
+          {usuarioGlobal && (() => {
+            const active = pathname === '/consolidado'
+            return (
+              <button onClick={() => router.push('/consolidado')}
+                title={collapsed ? 'Consolidado LATAM' : undefined}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: collapsed ? '10px 0' : '10px 12px',
+                  justifyContent: collapsed ? 'center' : 'flex-start',
+                  borderRadius: 10, border: 'none', cursor: 'pointer', marginBottom: 2,
+                  background: active ? 'rgba(16,185,129,0.25)' : 'rgba(16,185,129,0.10)',
+                  color: active ? '#ffffff' : '#a7f3d0',
+                  fontSize: 14, fontWeight: active ? 800 : 700, transition: 'all 0.2s',
+                  borderLeft: active ? '3px solid #34d399' : '3px solid transparent',
+                }}>
+                <span style={{ fontSize: 18, flexShrink: 0 }}>🌎</span>
+                {!collapsed && <span>{idioma === 'en' ? 'LATAM Overview' : 'Consolidado LATAM'}</span>}
+              </button>
+            )
+          })()}
           {mainItems.map(item => {
             const active = pathname === item.href
             return (

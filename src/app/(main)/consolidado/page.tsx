@@ -1,0 +1,297 @@
+'use client'
+/**
+ * CONSOLIDADO LATAM — Vista ejecutiva para Dirección LATAM (usuarios GLOBAL).
+ *
+ * ISLA AISLADA Y DE SOLO LECTURA:
+ *  - No importa ni modifica ningún store existente.
+ *  - Solo LEE las APIs públicas de listas (GET) y agrupa por país en el navegador.
+ *  - No escribe nada: es imposible que altere datos.
+ *  - Gated a usuarios GLOBAL (HQ/Dirección). Un usuario de país ve "sin acceso".
+ *
+ * Regla de moneda: cada país maneja SU moneda (CO=$, PE=S/, EC=US$). Por eso los
+ * MONTOS se muestran por país en su moneda y NUNCA se suman entre países; las
+ * comparaciones entre países son por CANTIDADES (número de registros).
+ */
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useCurrentUserStore } from '@/features/usuarios-gestion/store/current-user-store'
+import { esGlobal, PAISES_ACTIVOS, fmtMoneda } from '@/shared/lib/paises'
+
+type Rec = Record<string, unknown>
+
+const str = (v: unknown): string => (v == null ? '' : String(v))
+const num = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : parseFloat(str(v).replace(/[^0-9.-]/g, ''))
+  return Number.isFinite(n) ? n : 0
+}
+const paisDe = (r: Rec): string => str(r.pais)
+
+/** ¿La oportunidad/oferta está CERRADA (ganada/perdida/etc.)? Si no, es abierta. */
+const estaCerrada = (r: Rec): boolean =>
+  /ganad|perdid|cerrad|desiert|anulad|rechaz|declin/i.test(str(r.situacion) + ' ' + str(r.etapa))
+
+async function getList(path: string): Promise<Rec[]> {
+  try {
+    const r = await fetch(path, { cache: 'no-store' })
+    if (!r.ok) return []
+    const d: unknown = await r.json()
+    if (Array.isArray(d)) return d as Rec[]
+    if (d && typeof d === 'object') {
+      const obj = d as Record<string, unknown>
+      if (Array.isArray(obj.items)) return obj.items as Rec[]
+      if (Array.isArray(obj.data)) return obj.data as Rec[]
+    }
+    return []
+  } catch {
+    return []
+  }
+}
+
+interface Datos {
+  clientes: Rec[]
+  oportunidades: Rec[]
+  ofertas: Rec[]
+  cotizaciones: Rec[]
+  seguimiento: Rec[]
+}
+
+interface ResumenPais {
+  pais: string
+  bandera: string
+  nombre: string
+  clientes: number
+  oportunidades: number
+  oportunidadesAbiertas: number
+  pipeline: number
+  ofertas: number
+  cotizaciones: number
+  seguimiento: number
+  porEtapa: { etapa: string; n: number }[]
+}
+
+const AZUL = '#013978'
+const AZUL2 = '#1d4ed8'
+const COLORES_PAIS: Record<string, string> = { Colombia: '#1d4ed8', 'Perú': '#0ea5e9', Ecuador: '#f59e0b' }
+
+function resumirPais(pais: string, bandera: string, nombre: string, d: Datos): ResumenPais {
+  const delPais = (lista: Rec[]) => lista.filter((r) => paisDe(r) === pais)
+  const cli = delPais(d.clientes)
+  const opp = delPais(d.oportunidades)
+  const abiertas = opp.filter((o) => !estaCerrada(o))
+  const pipeline = abiertas.reduce((s, o) => s + (num(o.monto_estimado) || num(o.monto_real_oferta)), 0)
+  const etapaCount = new Map<string, number>()
+  for (const o of opp) {
+    const e = str(o.etapa) || str(o.situacion) || '—'
+    etapaCount.set(e, (etapaCount.get(e) || 0) + 1)
+  }
+  const porEtapa = [...etapaCount.entries()]
+    .map(([etapa, n]) => ({ etapa, n }))
+    .sort((a, b) => b.n - a.n)
+  return {
+    pais, bandera, nombre,
+    clientes: cli.length,
+    oportunidades: opp.length,
+    oportunidadesAbiertas: abiertas.length,
+    pipeline,
+    ofertas: delPais(d.ofertas).length,
+    cotizaciones: delPais(d.cotizaciones).length,
+    seguimiento: delPais(d.seguimiento).length,
+    porEtapa,
+  }
+}
+
+/* ── Componentes UI (todo inline, sin dependencias nuevas) ── */
+
+function Kpi({ icono, label, valor, color = AZUL }: { icono: string; label: string; valor: string; color?: string }) {
+  return (
+    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', flex: '1 1 110px', minWidth: 110 }}>
+      <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 5 }}>
+        <span style={{ fontSize: 14 }}>{icono}</span>{label}
+      </div>
+      <div style={{ fontSize: 24, fontWeight: 900, color, marginTop: 4, lineHeight: 1.1 }}>{valor}</div>
+    </div>
+  )
+}
+
+function CardPais({ r }: { r: ResumenPais }) {
+  const color = COLORES_PAIS[r.pais] || AZUL2
+  const maxEtapa = Math.max(1, ...r.porEtapa.map((e) => e.n))
+  const sinDatos = r.clientes + r.oportunidades + r.ofertas + r.cotizaciones + r.seguimiento === 0
+  return (
+    <div style={{ background: '#ffffff', borderRadius: 16, boxShadow: '0 4px 14px rgba(0,0,0,0.10)', overflow: 'hidden', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ background: color, padding: '14px 18px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span style={{ fontSize: 28 }}>{r.bandera}</span>
+        <div>
+          <div style={{ color: '#fff', fontSize: 18, fontWeight: 900, lineHeight: 1 }}>{r.nombre}</div>
+          <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 11, fontWeight: 700, marginTop: 2 }}>
+            {sinDatos ? 'Sin datos aún' : `${r.oportunidadesAbiertas} oportunidades abiertas`}
+          </div>
+        </div>
+      </div>
+      <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <Kpi icono="👥" label="Clientes" valor={r.clientes.toLocaleString()} color={color} />
+          <Kpi icono="🎯" label="Oportunidades" valor={r.oportunidades.toLocaleString()} color={color} />
+          <Kpi icono="📄" label="Ofertas" valor={r.ofertas.toLocaleString()} color={color} />
+          <Kpi icono="🧾" label="Cotizaciones" valor={r.cotizaciones.toLocaleString()} color={color} />
+        </div>
+        <div style={{ background: '#f1f5f9', borderRadius: 12, padding: '12px 14px' }}>
+          <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 2 }}>💰 Pipeline abierto ({r.nombre})</div>
+          <div style={{ fontSize: 22, fontWeight: 900, color }}>{fmtMoneda(r.pipeline, r.pais)}</div>
+          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>Monto estimado de oportunidades abiertas · en moneda local</div>
+        </div>
+        {r.porEtapa.length > 0 && (
+          <div>
+            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>Embudo por etapa</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {r.porEtapa.map((e) => (
+                <div key={e.etapa} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ width: 120, fontSize: 11, color: '#334155', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.etapa}</div>
+                  <div style={{ flex: 1, background: '#e2e8f0', borderRadius: 6, height: 16, overflow: 'hidden' }}>
+                    <div style={{ width: `${(e.n / maxEtapa) * 100}%`, background: color, height: '100%', borderRadius: 6, minWidth: 6 }} />
+                  </div>
+                  <div style={{ width: 22, fontSize: 12, fontWeight: 800, color, textAlign: 'left' }}>{e.n}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function BarrasComparativas({ titulo, icono, datos }: { titulo: string; icono: string; datos: { pais: string; bandera: string; n: number }[] }) {
+  const max = Math.max(1, ...datos.map((d) => d.n))
+  return (
+    <div style={{ background: '#ffffff', borderRadius: 16, boxShadow: '0 4px 14px rgba(0,0,0,0.10)', padding: 20, border: '1px solid #e2e8f0' }}>
+      <div style={{ fontSize: 14, fontWeight: 800, color: AZUL, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ fontSize: 18 }}>{icono}</span>{titulo}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {datos.map((d) => (
+          <div key={d.pais} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ width: 90, fontSize: 13, fontWeight: 700, color: '#334155' }}>{d.bandera} {d.pais}</div>
+            <div style={{ flex: 1, background: '#eef2f7', borderRadius: 8, height: 26, overflow: 'hidden' }}>
+              <div style={{ width: `${(d.n / max) * 100}%`, background: COLORES_PAIS[d.pais] || AZUL2, height: '100%', borderRadius: 8, minWidth: 4, transition: 'width 0.4s' }} />
+            </div>
+            <div style={{ width: 44, fontSize: 16, fontWeight: 900, color: COLORES_PAIS[d.pais] || AZUL2, textAlign: 'right' }}>{d.n.toLocaleString()}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function TotalChip({ icono, label, valor }: { icono: string; label: string; valor: string }) {
+  return (
+    <div style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 12, padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <span style={{ fontSize: 26 }}>{icono}</span>
+      <div>
+        <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 700 }}>{label}</div>
+        <div style={{ color: '#fff', fontSize: 26, fontWeight: 900, lineHeight: 1 }}>{valor}</div>
+      </div>
+    </div>
+  )
+}
+
+export default function ConsolidadoPage() {
+  const router = useRouter()
+  const user = useCurrentUserStore((s) => s.user)
+  const [cargando, setCargando] = useState(true)
+  const [datos, setDatos] = useState<Datos | null>(null)
+
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      const [clientes, oportunidades, ofertas, cotizaciones, seguimiento] = await Promise.all([
+        getList('/api/clientes'),
+        getList('/api/oportunidades'),
+        getList('/api/ofertas'),
+        getList('/api/cotizaciones'),
+        getList('/api/seguimiento-oferta'),
+      ])
+      if (!vivo) return
+      setDatos({ clientes, oportunidades, ofertas, cotizaciones, seguimiento })
+      setCargando(false)
+    })()
+    return () => { vivo = false }
+  }, [])
+
+  // El layout ya redirige a /login si no hay usuario. Guarda por si acaso.
+  if (!user) return null
+
+  // Compuerta: solo Dirección / HQ (usuarios GLOBAL). Sin tocar el motor de roles.
+  if (!esGlobal(user.pais)) {
+    return (
+      <div style={{ background: '#fff', borderRadius: 16, padding: 40, textAlign: 'center', color: AZUL, boxShadow: '0 4px 14px rgba(0,0,0,0.1)' }}>
+        <div style={{ fontSize: 40, marginBottom: 10 }}>🔒</div>
+        <h2 style={{ margin: 0, fontWeight: 800 }}>Vista exclusiva de Dirección LATAM</h2>
+        <p style={{ color: '#64748b', marginTop: 8 }}>Esta pantalla consolida los países y solo está disponible para la Dirección (acceso GLOBAL).</p>
+        <button onClick={() => router.push('/dashboard')} style={{ marginTop: 16, padding: '10px 24px', borderRadius: 10, background: AZUL2, color: '#fff', border: 'none', fontWeight: 700, cursor: 'pointer' }}>Volver al Dashboard</button>
+      </div>
+    )
+  }
+
+  const resumenes: ResumenPais[] = datos
+    ? PAISES_ACTIVOS.map((p) => resumirPais(p.codigo, p.bandera, p.nombre, datos))
+    : []
+
+  const totClientes = resumenes.reduce((s, r) => s + r.clientes, 0)
+  const totOport = resumenes.reduce((s, r) => s + r.oportunidades, 0)
+  const totAbiertas = resumenes.reduce((s, r) => s + r.oportunidadesAbiertas, 0)
+  const totOfertas = resumenes.reduce((s, r) => s + r.ofertas, 0)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {/* Encabezado */}
+      <div style={{ background: `linear-gradient(135deg, ${AZUL} 0%, ${AZUL2} 100%)`, borderRadius: 18, padding: '22px 26px', boxShadow: '0 8px 24px rgba(0,0,0,0.2)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div style={{ color: '#fff', fontSize: 26, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10 }}>
+              🌎 Consolidado LATAM
+            </div>
+            <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 600, marginTop: 4 }}>
+              Los tres países de un vistazo · Vista de solo lectura · Dirección LATAM
+            </div>
+          </div>
+          {!cargando && (
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <TotalChip icono="👥" label="Clientes (total)" valor={totClientes.toLocaleString()} />
+              <TotalChip icono="🎯" label="Oportunidades" valor={totOport.toLocaleString()} />
+              <TotalChip icono="🔥" label="Abiertas" valor={totAbiertas.toLocaleString()} />
+              <TotalChip icono="📄" label="Ofertas" valor={totOfertas.toLocaleString()} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {cargando && (
+        <div style={{ background: '#fff', borderRadius: 16, padding: 50, textAlign: 'center', color: '#64748b', fontWeight: 700 }}>
+          Cargando datos de los tres países…
+        </div>
+      )}
+
+      {!cargando && (
+        <>
+          {/* 3 paneles por país */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+            {resumenes.map((r) => <CardPais key={r.pais} r={r} />)}
+          </div>
+
+          {/* Comparativos entre países (por cantidad) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18 }}>
+            <BarrasComparativas titulo="Clientes por país" icono="👥"
+              datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.clientes }))} />
+            <BarrasComparativas titulo="Oportunidades por país" icono="🎯"
+              datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.oportunidades }))} />
+          </div>
+
+          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.6)', fontSize: 11, padding: '4px 0 10px' }}>
+            Cada país muestra su moneda local. Los montos no se suman entre países para no mezclar monedas.
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
