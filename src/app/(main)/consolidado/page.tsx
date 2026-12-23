@@ -142,15 +142,15 @@ function CardPais({ r }: { r: ResumenPais }) {
         </div>
         {r.porEtapa.length > 0 && (
           <div>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>Embudo por etapa</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📊 Oportunidades por etapa</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {r.porEtapa.map((e) => (
                 <div key={e.etapa} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 120, fontSize: 11, color: '#334155', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.etapa}</div>
-                  <div style={{ flex: 1, background: '#e2e8f0', borderRadius: 6, height: 16, overflow: 'hidden' }}>
-                    <div style={{ width: `${(e.n / maxEtapa) * 100}%`, background: color, height: '100%', borderRadius: 6, minWidth: 6 }} />
+                  <div style={{ width: 110, fontSize: 11, color: '#334155', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.etapa}</div>
+                  <div style={{ flex: 1, background: '#eef2f7', borderRadius: 6, height: 18, position: 'relative' }}>
+                    <div style={{ width: `${Math.max(6, (e.n / maxEtapa) * 100)}%`, background: `linear-gradient(90deg, ${color}, ${color}cc)`, height: '100%', borderRadius: 6 }} />
                   </div>
-                  <div style={{ width: 22, fontSize: 12, fontWeight: 800, color, textAlign: 'left' }}>{e.n}</div>
+                  <div style={{ width: 24, fontSize: 13, fontWeight: 900, color, textAlign: 'right' }}>{e.n}</div>
                 </div>
               ))}
             </div>
@@ -178,6 +178,56 @@ function BarrasComparativas({ titulo, icono, datos }: { titulo: string; icono: s
             <div style={{ width: 44, fontSize: 16, fontWeight: 900, color: COLORES_PAIS[d.pais] || AZUL2, textAlign: 'right' }}>{d.n.toLocaleString()}</div>
           </div>
         ))}
+      </div>
+    </div>
+  )
+}
+
+/** Gráfico de ANILLO (donut) en SVG puro — sin dependencias. */
+function Donut({ titulo, icono, datos }: { titulo: string; icono: string; datos: { pais: string; bandera: string; n: number }[] }) {
+  const total = datos.reduce((s, d) => s + d.n, 0)
+  const r = 54
+  const C = 2 * Math.PI * r
+  let acc = 0
+  return (
+    <div style={{ background: '#ffffff', borderRadius: 16, boxShadow: '0 4px 14px rgba(0,0,0,0.10)', padding: 20, border: '1px solid #e2e8f0' }}>
+      <div style={{ fontSize: 14, fontWeight: 800, color: AZUL, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ fontSize: 18 }}>{icono}</span>{titulo}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', width: 140, height: 140, flexShrink: 0 }}>
+          <svg width={140} height={140} viewBox="0 0 140 140" style={{ transform: 'rotate(-90deg)' }}>
+            <circle cx={70} cy={70} r={r} fill="none" stroke="#eef2f7" strokeWidth={18} />
+            {total > 0 && datos.map((d) => {
+              const frac = d.n / total
+              const dash = frac * C
+              const el = (
+                <circle key={d.pais} cx={70} cy={70} r={r} fill="none"
+                  stroke={COLORES_PAIS[d.pais] || AZUL2} strokeWidth={18}
+                  strokeDasharray={`${dash} ${C - dash}`} strokeDashoffset={-acc * C} />
+              )
+              acc += frac
+              return el
+            })}
+          </svg>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ fontSize: 28, fontWeight: 900, color: AZUL, lineHeight: 1 }}>{total.toLocaleString()}</div>
+            <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 700 }}>TOTAL</div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1, minWidth: 120 }}>
+          {datos.map((d) => {
+            const pct = total > 0 ? Math.round((d.n / total) * 100) : 0
+            return (
+              <div key={d.pais} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                <span style={{ width: 12, height: 12, borderRadius: 3, background: COLORES_PAIS[d.pais] || AZUL2, flexShrink: 0 }} />
+                <span style={{ fontWeight: 700, color: '#334155' }}>{d.bandera} {d.pais}</span>
+                <span style={{ marginLeft: 'auto', fontWeight: 900, color: COLORES_PAIS[d.pais] || AZUL2 }}>{d.n.toLocaleString()}</span>
+                <span style={{ fontSize: 11, color: '#94a3b8', width: 36, textAlign: 'right' }}>{pct}%</span>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
@@ -288,7 +338,14 @@ export default function ConsolidadoPage() {
               <TotalPill icono="📄" label="Ofertas" valor={totOfertas.toLocaleString()} />
               <TotalPill icono="🧾" label="Cotizaciones" valor={totCotiz.toLocaleString()} />
             </div>
-            {/* Comparativos entre países (por cantidad) */}
+            {/* Gráficos de anillo — distribución por país */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+              <Donut titulo="Distribución de clientes por país" icono="👥"
+                datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.clientes }))} />
+              <Donut titulo="Distribución de oportunidades por país" icono="🎯"
+                datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.oportunidades }))} />
+            </div>
+            {/* Barras comparativas (por cantidad) */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
               <BarrasComparativas titulo="Clientes por país" icono="👥"
                 datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.clientes }))} />
