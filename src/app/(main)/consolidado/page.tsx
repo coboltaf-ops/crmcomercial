@@ -143,14 +143,15 @@ function CardPais({ r }: { r: ResumenPais }) {
         {r.porEtapa.length > 0 && (
           <div>
             <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📊 Oportunidades por etapa</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               {r.porEtapa.map((e) => (
                 <div key={e.etapa} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div style={{ width: 110, fontSize: 11, color: '#334155', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.etapa}</div>
-                  <div style={{ flex: 1, background: '#eef2f7', borderRadius: 6, height: 18, position: 'relative' }}>
-                    <div style={{ width: `${Math.max(6, (e.n / maxEtapa) * 100)}%`, background: `linear-gradient(90deg, ${color}, ${color}cc)`, height: '100%', borderRadius: 6 }} />
+                  <div style={{ flex: 1, background: '#d6e0ec', borderRadius: 7, height: 24, position: 'relative', border: '1px solid #c2d1e2', overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.max(10, (e.n / maxEtapa) * 100)}%`, background: color, height: '100%', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 7, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}>
+                      <span style={{ color: '#fff', fontSize: 12, fontWeight: 900 }}>{e.n}</span>
+                    </div>
                   </div>
-                  <div style={{ width: 24, fontSize: 13, fontWeight: 900, color, textAlign: 'right' }}>{e.n}</div>
                 </div>
               ))}
             </div>
@@ -172,8 +173,8 @@ function BarrasComparativas({ titulo, icono, datos }: { titulo: string; icono: s
         {datos.map((d) => (
           <div key={d.pais} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ width: 90, fontSize: 13, fontWeight: 700, color: '#334155' }}>{d.bandera} {d.pais}</div>
-            <div style={{ flex: 1, background: '#eef2f7', borderRadius: 8, height: 26, overflow: 'hidden' }}>
-              <div style={{ width: `${(d.n / max) * 100}%`, background: COLORES_PAIS[d.pais] || AZUL2, height: '100%', borderRadius: 8, minWidth: 4, transition: 'width 0.4s' }} />
+            <div style={{ flex: 1, background: '#d6e0ec', borderRadius: 8, height: 28, overflow: 'hidden', border: '1px solid #c2d1e2' }}>
+              <div style={{ width: `${Math.max(8, (d.n / max) * 100)}%`, background: COLORES_PAIS[d.pais] || AZUL2, height: '100%', borderRadius: 7, minWidth: 8, transition: 'width 0.4s', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
             </div>
             <div style={{ width: 44, fontSize: 16, fontWeight: 900, color: COLORES_PAIS[d.pais] || AZUL2, textAlign: 'right' }}>{d.n.toLocaleString()}</div>
           </div>
