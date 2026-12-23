@@ -83,8 +83,12 @@ const COLOR_SITUACION: Record<string, string> = {
   'ganada': '#16a34a', 'ganado': '#16a34a',
   'perdida': '#ef4444', 'perdido': '#ef4444', 'cerrada': '#64748b',
 }
-const colorSituacion = (etapa: string, i: number): string =>
-  COLOR_SITUACION[etapa.trim().toLowerCase()] || PALETA_SIT[i % PALETA_SIT.length]
+/** Perú va con su propia paleta: rojo, verde, naranja (y morado para una 4.ª). */
+const PALETA_PERU = ['#ef4444', '#16a34a', '#f59e0b', '#8b5cf6']
+const colorSituacion = (etapa: string, i: number, pais?: string): string => {
+  if (pais === 'Perú') return PALETA_PERU[i % PALETA_PERU.length]
+  return COLOR_SITUACION[etapa.trim().toLowerCase()] || PALETA_SIT[i % PALETA_SIT.length]
+}
 
 /** Tasa de cambio base del reporte. El sistema maneja los montos en EUROS (campo
  *  monto_estimado). Aquí se convierte a dólares. AJUSTABLE: cambiar al valor oficial. */
@@ -169,7 +173,7 @@ function CardPais({ r }: { r: ResumenPais }) {
             <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📊 Por situación — monto y cantidad</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
               {r.porEtapa.map((e, i) => {
-                const cs = colorSituacion(e.etapa, i)
+                const cs = colorSituacion(e.etapa, i, r.pais)
                 return (
                 <div key={e.etapa}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 3, gap: 8 }}>
