@@ -15,7 +15,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useCurrentUserStore } from '@/features/usuarios-gestion/store/current-user-store'
-import { esGlobal, PAISES_ACTIVOS, fmtMoneda } from '@/shared/lib/paises'
+import { esGlobal, PAISES_ACTIVOS } from '@/shared/lib/paises'
 
 type Rec = Record<string, unknown>
 
@@ -66,12 +66,18 @@ interface ResumenPais {
   ofertas: number
   cotizaciones: number
   seguimiento: number
-  porEtapa: { etapa: string; n: number }[]
+  porEtapa: { etapa: string; n: number; montoEur: number }[]
 }
 
 const AZUL = '#013978'
 const AZUL2 = '#1d4ed8'
 const COLORES_PAIS: Record<string, string> = { Colombia: '#1d4ed8', 'Perú': '#0ea5e9', Ecuador: '#f59e0b' }
+
+/** Tasa de cambio base del reporte. El sistema maneja los montos en EUROS (campo
+ *  monto_estimado). Aquí se convierte a dólares. AJUSTABLE: cambiar al valor oficial. */
+const EUR_USD = 1.08 // 1 € = 1,08 US$
+const fmtEur = (eur: number): string => '€ ' + Math.round(eur).toLocaleString('es')
+const fmtUsd = (eur: number): string => 'US$ ' + Math.round(eur * EUR_USD).toLocaleString('es')
 
 function resumirPais(pais: string, bandera: string, nombre: string, d: Datos): ResumenPais {
   const delPais = (lista: Rec[]) => lista.filter((r) => paisDe(r) === pais)
@@ -79,14 +85,18 @@ function resumirPais(pais: string, bandera: string, nombre: string, d: Datos): R
   const opp = delPais(d.oportunidades)
   const abiertas = opp.filter((o) => !estaCerrada(o))
   const pipeline = abiertas.reduce((s, o) => s + (num(o.monto_estimado) || num(o.monto_real_oferta)), 0)
-  const etapaCount = new Map<string, number>()
+  // Por situación: cantidad (n) y monto en euros (base), ordenado por monto.
+  const etapaMap = new Map<string, { n: number; montoEur: number }>()
   for (const o of opp) {
     const e = str(o.etapa) || str(o.situacion) || '—'
-    etapaCount.set(e, (etapaCount.get(e) || 0) + 1)
+    const prev = etapaMap.get(e) || { n: 0, montoEur: 0 }
+    prev.n += 1
+    prev.montoEur += num(o.monto_estimado) || num(o.monto_real_oferta)
+    etapaMap.set(e, prev)
   }
-  const porEtapa = [...etapaCount.entries()]
-    .map(([etapa, n]) => ({ etapa, n }))
-    .sort((a, b) => b.n - a.n)
+  const porEtapa = [...etapaMap.entries()]
+    .map(([etapa, v]) => ({ etapa, n: v.n, montoEur: v.montoEur }))
+    .sort((a, b) => b.montoEur - a.montoEur || b.n - a.n)
   return {
     pais, bandera, nombre,
     clientes: cli.length,
@@ -115,7 +125,7 @@ function Kpi({ icono, label, valor, color = AZUL }: { icono: string; label: stri
 
 function CardPais({ r }: { r: ResumenPais }) {
   const color = COLORES_PAIS[r.pais] || AZUL2
-  const maxEtapa = Math.max(1, ...r.porEtapa.map((e) => e.n))
+  const maxMonto = Math.max(1, ...r.porEtapa.map((e) => e.montoEur))
   const sinDatos = r.clientes + r.oportunidades + r.ofertas + r.cotizaciones + r.seguimiento === 0
   return (
     <div style={{ background: '#ffffff', borderRadius: 16, boxShadow: '0 4px 14px rgba(0,0,0,0.10)', overflow: 'hidden', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column' }}>
@@ -137,21 +147,26 @@ function CardPais({ r }: { r: ResumenPais }) {
         </div>
         <div style={{ background: '#f1f5f9', borderRadius: 12, padding: '12px 14px' }}>
           <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 2 }}>💰 Pipeline abierto ({r.nombre})</div>
-          <div style={{ fontSize: 22, fontWeight: 900, color }}>{fmtMoneda(r.pipeline, r.pais)}</div>
-          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>Monto estimado de oportunidades abiertas · en moneda local</div>
+          <div style={{ fontSize: 22, fontWeight: 900, color }}>{fmtUsd(r.pipeline)}</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#475569', marginTop: 1 }}>{fmtEur(r.pipeline)}</div>
+          <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>Oportunidades abiertas · US$ y Euros</div>
         </div>
         {r.porEtapa.length > 0 && (
           <div>
-            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📊 Oportunidades por etapa</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📊 Por situación — monto y cantidad</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
               {r.porEtapa.map((e) => (
-                <div key={e.etapa} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 110, fontSize: 11, color: '#334155', fontWeight: 600, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.etapa}</div>
-                  <div style={{ flex: 1, background: '#d6e0ec', borderRadius: 7, height: 24, position: 'relative', border: '1px solid #c2d1e2', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.max(10, (e.n / maxEtapa) * 100)}%`, background: color, height: '100%', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 7, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }}>
-                      <span style={{ color: '#fff', fontSize: 12, fontWeight: 900 }}>{e.n}</span>
-                    </div>
+                <div key={e.etapa}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 3, gap: 8 }}>
+                    <span style={{ fontSize: 12, color: '#334155', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {e.etapa} · <span style={{ color }}>{e.n} op.</span>
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 900, color, whiteSpace: 'nowrap' }}>{fmtUsd(e.montoEur)}</span>
                   </div>
+                  <div style={{ background: '#d6e0ec', borderRadius: 7, height: 18, border: '1px solid #c2d1e2', overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.max(6, (e.montoEur / maxMonto) * 100)}%`, background: color, height: '100%', borderRadius: 6, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
+                  </div>
+                  <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2, textAlign: 'right' }}>{fmtEur(e.montoEur)}</div>
                 </div>
               ))}
             </div>
@@ -293,6 +308,7 @@ export default function ConsolidadoPage() {
   const totAbiertas = resumenes.reduce((s, r) => s + r.oportunidadesAbiertas, 0)
   const totOfertas = resumenes.reduce((s, r) => s + r.ofertas, 0)
   const totCotiz = resumenes.reduce((s, r) => s + r.cotizaciones, 0)
+  const totPipelineEur = resumenes.reduce((s, r) => s + r.pipeline, 0)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -339,6 +355,22 @@ export default function ConsolidadoPage() {
               <TotalPill icono="📄" label="Ofertas" valor={totOfertas.toLocaleString()} />
               <TotalPill icono="🧾" label="Cotizaciones" valor={totCotiz.toLocaleString()} />
             </div>
+            {/* Pipeline total LATAM — en US$ y Euros (base común, sí se suma) */}
+            <div style={{ background: `linear-gradient(135deg, ${AZUL} 0%, ${AZUL2} 100%)`, borderRadius: 14, padding: '16px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <div style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 22 }}>💰</span> Pipeline abierto LATAM
+              </div>
+              <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+                <div>
+                  <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: 700 }}>US$</div>
+                  <div style={{ color: '#fff', fontSize: 24, fontWeight: 900, lineHeight: 1 }}>{fmtUsd(totPipelineEur)}</div>
+                </div>
+                <div>
+                  <div style={{ color: 'rgba(255,255,255,0.7)', fontSize: 10, fontWeight: 700 }}>Euros</div>
+                  <div style={{ color: '#fff', fontSize: 24, fontWeight: 900, lineHeight: 1 }}>{fmtEur(totPipelineEur)}</div>
+                </div>
+              </div>
+            </div>
             {/* Gráficos de anillo — distribución por país */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
               <Donut titulo="Distribución de clientes por país" icono="👥"
@@ -354,7 +386,7 @@ export default function ConsolidadoPage() {
                 datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.oportunidades }))} />
             </div>
             <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 11 }}>
-              Cada país muestra su moneda local. Los montos no se suman entre países para no mezclar monedas; los totales son por cantidad.
+              Montos en Euros (base del sistema) y US$ con tasa 1 € = {EUR_USD.toLocaleString('es')} US$. Las cantidades son número de registros.
             </div>
           </div>
         </>
