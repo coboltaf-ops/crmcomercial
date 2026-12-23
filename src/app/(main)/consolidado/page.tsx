@@ -183,13 +183,13 @@ function BarrasComparativas({ titulo, icono, datos }: { titulo: string; icono: s
   )
 }
 
-function TotalChip({ icono, label, valor }: { icono: string; label: string; valor: string }) {
+function TotalPill({ icono, label, valor }: { icono: string; label: string; valor: string }) {
   return (
-    <div style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 12, padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+    <div style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 150px', minWidth: 140 }}>
       <span style={{ fontSize: 26 }}>{icono}</span>
       <div>
-        <div style={{ color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: 700 }}>{label}</div>
-        <div style={{ color: '#fff', fontSize: 26, fontWeight: 900, lineHeight: 1 }}>{valor}</div>
+        <div style={{ color: '#64748b', fontSize: 11, fontWeight: 700 }}>{label}</div>
+        <div style={{ color: AZUL, fontSize: 26, fontWeight: 900, lineHeight: 1 }}>{valor}</div>
       </div>
     </div>
   )
@@ -241,6 +241,7 @@ export default function ConsolidadoPage() {
   const totOport = resumenes.reduce((s, r) => s + r.oportunidades, 0)
   const totAbiertas = resumenes.reduce((s, r) => s + r.oportunidadesAbiertas, 0)
   const totOfertas = resumenes.reduce((s, r) => s + r.ofertas, 0)
+  const totCotiz = resumenes.reduce((s, r) => s + r.cotizaciones, 0)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -252,17 +253,9 @@ export default function ConsolidadoPage() {
               🌎 Consolidado LATAM
             </div>
             <div style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: 600, marginTop: 4 }}>
-              Los tres países de un vistazo · Vista de solo lectura · Dirección LATAM
+              Primero cada país por separado · luego el resumen de todos · solo lectura
             </div>
           </div>
-          {!cargando && (
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <TotalChip icono="👥" label="Clientes (total)" valor={totClientes.toLocaleString()} />
-              <TotalChip icono="🎯" label="Oportunidades" valor={totOport.toLocaleString()} />
-              <TotalChip icono="🔥" label="Abiertas" valor={totAbiertas.toLocaleString()} />
-              <TotalChip icono="📄" label="Ofertas" valor={totOfertas.toLocaleString()} />
-            </div>
-          )}
         </div>
       </div>
 
@@ -274,21 +267,37 @@ export default function ConsolidadoPage() {
 
       {!cargando && (
         <>
-          {/* 3 paneles por país */}
+          {/* ══ PRIMERO: cada país por separado ══ */}
+          <div style={{ color: '#fff', fontSize: 15, fontWeight: 800, opacity: 0.9, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 18 }}>🗂️</span> Por país
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
             {resumenes.map((r) => <CardPais key={r.pais} r={r} />)}
           </div>
 
-          {/* Comparativos entre países (por cantidad) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18 }}>
-            <BarrasComparativas titulo="Clientes por país" icono="👥"
-              datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.clientes }))} />
-            <BarrasComparativas titulo="Oportunidades por país" icono="🎯"
-              datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.oportunidades }))} />
-          </div>
-
-          <div style={{ textAlign: 'center', color: 'rgba(255,255,255,0.6)', fontSize: 11, padding: '4px 0 10px' }}>
-            Cada país muestra su moneda local. Los montos no se suman entre países para no mezclar monedas.
+          {/* ══ DESPUÉS: resumen de TODOS los países juntos ══ */}
+          <div style={{ background: '#ffffff', borderRadius: 18, boxShadow: '0 6px 20px rgba(0,0,0,0.12)', border: '1px solid #e2e8f0', padding: 22, display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div style={{ fontSize: 18, fontWeight: 900, color: AZUL, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 22 }}>📊</span> Resumen de todos los países
+            </div>
+            {/* Totales (cantidades — se pueden sumar) */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              <TotalPill icono="👥" label="Clientes" valor={totClientes.toLocaleString()} />
+              <TotalPill icono="🎯" label="Oportunidades" valor={totOport.toLocaleString()} />
+              <TotalPill icono="🔥" label="Abiertas" valor={totAbiertas.toLocaleString()} />
+              <TotalPill icono="📄" label="Ofertas" valor={totOfertas.toLocaleString()} />
+              <TotalPill icono="🧾" label="Cotizaciones" valor={totCotiz.toLocaleString()} />
+            </div>
+            {/* Comparativos entre países (por cantidad) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+              <BarrasComparativas titulo="Clientes por país" icono="👥"
+                datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.clientes }))} />
+              <BarrasComparativas titulo="Oportunidades por país" icono="🎯"
+                datos={resumenes.map((r) => ({ pais: r.pais, bandera: r.bandera, n: r.oportunidades }))} />
+            </div>
+            <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: 11 }}>
+              Cada país muestra su moneda local. Los montos no se suman entre países para no mezclar monedas; los totales son por cantidad.
+            </div>
           </div>
         </>
       )}
