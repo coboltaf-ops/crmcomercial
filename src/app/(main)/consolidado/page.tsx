@@ -74,6 +74,18 @@ const AZUL = '#013978'
 const AZUL2 = '#1d4ed8'
 const COLORES_PAIS: Record<string, string> = { Colombia: '#1d4ed8', 'Perú': '#0ea5e9', Ecuador: '#f59e0b' }
 
+/** Un color por situación, para que las barras salgan de colores (no monocromo). */
+const PALETA_SIT = ['#1d4ed8', '#0ea5e9', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#ec4899', '#14b8a6']
+const COLOR_SITUACION: Record<string, string> = {
+  'negociación': '#1d4ed8', 'negociacion': '#1d4ed8',
+  'construcción oferta': '#0ea5e9', 'construccion oferta': '#0ea5e9',
+  'en pausa': '#f59e0b', 'abierta': '#10b981',
+  'ganada': '#16a34a', 'ganado': '#16a34a',
+  'perdida': '#ef4444', 'perdido': '#ef4444', 'cerrada': '#64748b',
+}
+const colorSituacion = (etapa: string, i: number): string =>
+  COLOR_SITUACION[etapa.trim().toLowerCase()] || PALETA_SIT[i % PALETA_SIT.length]
+
 /** Tasa de cambio base del reporte. El sistema maneja los montos en EUROS (campo
  *  monto_estimado). Aquí se convierte a dólares. AJUSTABLE: cambiar al valor oficial. */
 const EUR_USD = 1.08 // 1 € = 1,08 US$
@@ -156,20 +168,24 @@ function CardPais({ r }: { r: ResumenPais }) {
           <div>
             <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700, marginBottom: 8 }}>📊 Por situación — monto y cantidad</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-              {r.porEtapa.map((e) => (
+              {r.porEtapa.map((e, i) => {
+                const cs = colorSituacion(e.etapa, i)
+                return (
                 <div key={e.etapa}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 3, gap: 8 }}>
-                    <span style={{ fontSize: 12, color: '#334155', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {e.etapa} · <span style={{ color }}>{e.n} op.</span>
+                    <span style={{ fontSize: 12, color: '#334155', fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ width: 10, height: 10, borderRadius: 3, background: cs, flexShrink: 0, display: 'inline-block' }} />
+                      {e.etapa} · <span style={{ color: cs }}>{e.n} op.</span>
                     </span>
-                    <span style={{ fontSize: 12, fontWeight: 900, color, whiteSpace: 'nowrap' }}>{fmtUsd(e.montoEur)}</span>
+                    <span style={{ fontSize: 12, fontWeight: 900, color: cs, whiteSpace: 'nowrap' }}>{fmtUsd(e.montoEur)}</span>
                   </div>
-                  <div style={{ background: '#d6e0ec', borderRadius: 7, height: 18, border: '1px solid #c2d1e2', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.max(6, (e.montoEur / maxMonto) * 100)}%`, background: color, height: '100%', borderRadius: 6, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
+                  <div style={{ background: '#eef2f7', borderRadius: 7, height: 18, border: '1px solid #dbe4ee', overflow: 'hidden' }}>
+                    <div style={{ width: `${Math.max(6, (e.montoEur / maxMonto) * 100)}%`, background: `linear-gradient(90deg, ${cs}, ${cs}d0)`, height: '100%', borderRadius: 6, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
                   </div>
                   <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2, textAlign: 'right' }}>{fmtEur(e.montoEur)}</div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           </div>
         )}
