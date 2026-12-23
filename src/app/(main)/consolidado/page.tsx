@@ -184,7 +184,7 @@ function CardPais({ r }: { r: ResumenPais }) {
                     <span style={{ fontSize: 12, fontWeight: 900, color: cs, whiteSpace: 'nowrap' }}>{fmtUsd(e.montoEur)}</span>
                   </div>
                   <div style={{ background: '#eef2f7', borderRadius: 7, height: 18, border: '1px solid #dbe4ee', overflow: 'hidden' }}>
-                    <div style={{ width: `${Math.max(6, (e.montoEur / maxMonto) * 100)}%`, background: `linear-gradient(90deg, ${cs}, ${cs}d0)`, height: '100%', borderRadius: 6, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
+                    <div style={{ width: `${Math.max(6, (e.montoEur / maxMonto) * 100)}%`, backgroundColor: cs, height: '100%', borderRadius: 6, boxShadow: '0 1px 3px rgba(0,0,0,0.25)' }} />
                   </div>
                   <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2, textAlign: 'right' }}>{fmtEur(e.montoEur)}</div>
                 </div>
