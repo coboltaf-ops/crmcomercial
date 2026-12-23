@@ -8,9 +8,10 @@
  *  - No escribe nada: es imposible que altere datos.
  *  - Gated a usuarios GLOBAL (HQ/Dirección). Un usuario de país ve "sin acceso".
  *
- * Regla de moneda: cada país maneja SU moneda (CO=$, PE=S/, EC=US$). Por eso los
- * MONTOS se muestran por país en su moneda y NUNCA se suman entre países; las
- * comparaciones entre países son por CANTIDADES (número de registros).
+ * Regla de moneda: el sistema registra los montos en EUROS (campo monto_estimado).
+ * Aquí se muestran en US$ y Euros (tasa EUR_USD, ajustable). Al ser una base común,
+ * los montos SÍ se suman entre países. Las comparaciones por cantidad siguen siendo
+ * por número de registros.
  */
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
